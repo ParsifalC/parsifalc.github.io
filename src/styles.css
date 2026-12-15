@@ -66,7 +66,7 @@
   transition: color .2s;
 }
 .nav-button:hover, .text-button:hover { color: var(--green); }
-.nav-archive svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.nav-button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .nav-about { gap: 6px; }
 .nav-arrow { color: var(--green); font-size: 17px; }
 body:not(.exploring) :is(.nav-button kbd, .world-status, .keyboard-hints, .mini-map, .location-caption),
@@ -351,9 +351,15 @@ dialog{margin:0 0 0 auto;position:fixed;inset:18px 18px 18px auto;width:min(680p
   .hotspot-arrow { font-size: 12px; }
   .toast { bottom: calc(var(--footer) + 10px); }
 }
+@media (max-width: 830px) {
+  .brand-space, .brand-divider { display: none; }
+}
+@media (max-width: 600px) {
+  .nav-button svg { display: none; }
+}
 @media (max-width: 520px) {
   .header-nav { gap: clamp(10px, 3.6vw, 18px); }
-  .nav-button svg { display: none; }
+  .nav-detail { display: none; }
   .intro { left: max(6vw, var(--edge)); }
 }
 @media (max-width: 380px) {
@@ -364,6 +370,10 @@ dialog{margin:0 0 0 auto;position:fixed;inset:18px 18px 18px auto;width:min(680p
   .footer-controls span { display: none; }
   .intro-actions { gap: 18px; }
   .primary-button { min-width: 132px; }
+}
+@media (max-width: 350px) {
+  .brand > span:last-child { display: none; }
+  .header-nav { gap: 4.5vw; }
 }
 @media (max-aspect-ratio: 1/1) {
   .intro { width: 90%; top: auto; bottom: max(calc(var(--footer) + 20px), 13%); }

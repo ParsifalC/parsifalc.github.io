@@ -5,6 +5,7 @@ import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { archiveFiles } from './archives.mjs';
+import { writingFiles } from './writing.mjs';
 import { isPublishablePath } from './build.mjs';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -89,6 +90,7 @@ function sendText(request, response, status, message) {
 export async function createDevServer({ root = PROJECT_ROOT } = {}) {
   const documentRoot = await realpath(root);
   const snapshots = root === PROJECT_ROOT ? await archiveFiles(isPublishablePath) : new Map();
+  let writing;
 
   async function checkedRealPath(path) {
     if (!isInside(documentRoot, path)) throw httpError(403);
@@ -107,7 +109,10 @@ export async function createDevServer({ root = PROJECT_ROOT } = {}) {
     try {
       const pathname = parseRequestPath(request.url);
       const key = pathname.slice(1);
-      const read = snapshots.get(key.endsWith('/') ? key + 'index.html' : key);
+      const inRoom = root === PROJECT_ROOT && (key === 'writing' || key.startsWith('writing/'));
+      if (inRoom && (!writing || !key.endsWith('.svg'))) writing = await writingFiles();
+      const generated = inRoom ? writing : snapshots;
+      const read = generated.get(key.endsWith('/') ? key + 'index.html' : key);
       if (read) {
         const body = await read();
         response.writeHead(200, {
@@ -119,7 +124,7 @@ export async function createDevServer({ root = PROJECT_ROOT } = {}) {
         response.end(request.method === 'HEAD' ? undefined : body);
         return;
       }
-      if (!pathname.endsWith('/') && (key === 'archive' || snapshots.has(key + '/index.html'))) {
+      if (!pathname.endsWith('/') && (key === 'archive' || generated.has(key + '/index.html'))) {
         const url = new URL(request.url, 'http://127.0.0.1');
         response.writeHead(301, { Location: url.pathname + '/' + url.search });
         response.end();

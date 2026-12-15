@@ -3,6 +3,7 @@ import { copyFile, lstat, mkdir, readdir, realpath, rm, writeFile } from 'node:f
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { archiveFiles } from './archives.mjs';
+import { writingFiles } from './writing.mjs';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const BUILD_ENTRIES = Object.freeze([
@@ -90,6 +91,9 @@ export async function build() {
   }
 
   for (const [path, read] of await archiveFiles(isPublishablePath)) {
+    files.push({ path, read });
+  }
+  for (const [path, read] of await writingFiles()) {
     files.push({ path, read });
   }
 
