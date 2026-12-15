@@ -29,7 +29,7 @@ function page({ title, description, path, reader = false, actions, content }) {
 <body class="${reader ? 'reader' : 'room'}" id="top">
   <header class="masthead">
     <a class="brand" href="/" aria-label="Parsifal，返回展馆">
-      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <img class="mark" src="/favicon.svg#mark" width="38" height="38" alt="">
       PARSIFAL <span class="division">/</span> <span class="space">${reader ? 'READING ROOM' : 'CONSTRUCT'}</span>
     </a>
     <nav aria-label="页面导航">${actions}</nav>

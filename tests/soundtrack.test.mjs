@@ -8,7 +8,7 @@ function deferred() {
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
   return { promise, resolve, reject };
 }
-function fixture() {
+function fixture(deferDownloadsUntil) {
   const requests = [], states = [], errors = [], sources = [], gains = [];
   let creations = 0;
   const context = {
@@ -31,6 +31,7 @@ function fixture() {
     },
   };
   const audio = createSoundtrack({
+    deferDownloadsUntil,
     contextFactory() { creations++; return context; },
     fetchAudio(url) { const task = deferred(); requests.push({ url: String(url), ...task }); return task.promise; },
     onState: state => states.push(state), onError: (error, continuing) => errors.push({ error, continuing }),
@@ -52,6 +53,23 @@ test('stays silent and downloads nothing until explicitly enabled', async () => 
   f.resolve(0); await settle();
   assert.equal(f.states.at(-1).track, 'archive');
   assert.equal(f.sources[0].loop, true);
+});
+
+test('an early entry unlocks sound immediately and only downloads the final scene after startup', async () => {
+  const ready = deferred();
+  const f = fixture(ready.promise);
+  f.audio.setEnabled(true);
+  assert.equal(f.context.state, 'running');
+  await settle();
+  f.audio.select('rain');
+  assert.equal(f.requests.length, 0);
+  ready.resolve();
+  await settle();
+  assert.equal(f.requests.length, 1);
+  assert.match(f.requests[0].url, /02-rain-on-concrete-loop.wav$/);
+  f.resolve(0);
+  await settle();
+  assert.equal(f.states.at(-1).track, 'rain');
 });
 
 test('late downloads cannot select a stale scene or unmute after disabling', async () => {

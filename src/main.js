@@ -7,11 +7,25 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<'
 const panel = $('#panel');
 const content = $('#panel-content');
 const canvas = $('#world');
+const enterButton = $('#enter-button');
+const enterLabel = enterButton.querySelector('span');
 const exhibitCount = $('#exhibit-count');
 exhibitCount.textContent = String(featuredProjects.length).padStart(2, '0') + ' EXHIBITS';
 const mediaMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarsePointer = matchMedia('(pointer: coarse)');
-const settings = (() => { try { const saved=JSON.parse(localStorage.getItem('construct-settings')||'{}'); return {quality:['low','balanced','high'].includes(saved.quality)?saved.quality:'balanced',motion:['auto','reduced'].includes(saved.motion)?saved.motion:'auto'}; } catch { return {quality:'balanced',motion:'auto'}; } })();
+function readSettings() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem('construct-settings')); } catch { /* Use automatic settings. */ }
+  return {
+    quality: ['low', 'balanced', 'high'].includes(saved?.quality) ? saved.quality : 'auto',
+    motion: saved?.motion === 'reduced' ? 'reduced' : 'auto'
+  };
+}
+const settings = readSettings();
+const startupBudget = 1000;
+let automaticQuality = 'high';
+const effectiveQuality = () => settings.quality === 'auto' ? automaticQuality : settings.quality;
+const automaticLabel = () => automaticQuality === 'high' ? '精细 · 自动' : '均衡 · 自动';
 let world = null, explored = false, failed = false, nearest = null, filter = 'all', query = '', toastTimer;
 let lastFocus = null, sound = null, soundOn = false;
 let selectedTrack = 'green', travelMusicUntil = 0, travelMusicTimer;
@@ -50,9 +64,26 @@ function setExploring(value){
   }
   syncSound();
 }
-function enter(){if(failed){navigate('index');return;}if(!world){toast('空间正在准备，也可以先浏览作品。');return;}setExploring(true);world.start();canvas.focus({preventScroll:true});announce('已进入展馆。拖动观察，使用方向键移动，或点击展台。');}
+function clearPendingEntry() {
+  if (!enterButton.hasAttribute('aria-busy')) return false;
+  enterButton.removeAttribute('aria-busy');
+  enterLabel.textContent = '开始探索';
+  return true;
+}
+function enter() {
+  if (failed) return navigate('index');
+  if (!world) {
+    enterButton.setAttribute('aria-busy', 'true');
+    enterLabel.textContent = '正在进入…';
+    return;
+  }
+  setExploring(true);
+  world.start();
+  canvas.focus({ preventScroll: true });
+  announce('已进入展馆。拖动观察，使用方向键移动，或点击展台。');
+}
 function travelTo(id){if(!getProject(id))return;if(failed||!world){navigate('project/'+id);return;}travelMusicUntil=performance.now()+4000;clearTimeout(travelMusicTimer);travelMusicTimer=setTimeout(()=>{travelMusicUntil=0;syncSound();},4000);clearPanel(true);setExploring(true);world.goTo(id);canvas.focus({preventScroll:true});announce('正在前往 '+getProject(id).title+' 展台。');}
-function goHome(){travelMusicUntil=0;clearTimeout(travelMusicTimer);clearPanel(true);setExploring(false);world?.home();$('#enter-button').focus({preventScroll:true});}
+function goHome(){clearPendingEntry();travelMusicUntil=0;clearTimeout(travelMusicTimer);clearPanel(true);setExploring(false);world?.home();enterButton.focus({preventScroll:true});}
 
 function renderProject(project){
   panel.className='project-panel';$('#panel-path').textContent='EXHIBIT / '+project.number;
@@ -140,9 +171,17 @@ function renderAbout(contactOnly=false){
 }
 function renderSettings(){
   panel.className='compact';$('#panel-path').textContent='PREFERENCES';
-  content.innerHTML='<div class="panel-kicker">MAKE YOURSELF AT HOME</div><h2 id="panel-title" tabindex="-1">以舒服的方式探索。</h2><div class="setting-row"><div><label for="quality-setting">画面精细度</label><p>如果移动不够流畅，可以选择轻量模式。</p></div><select id="quality-setting"><option value="low">轻量</option><option value="balanced">均衡</option><option value="high">精细</option></select></div><div class="setting-row"><div><label for="motion-setting">减少动态效果</label><p>静止装置动画，并直接到达目的地。</p></div><input type="checkbox" id="motion-setting" '+(reduced()?'checked':'')+' '+(mediaMotion.matches?'disabled':'')+'></div><div class="setting-row"><div><label for="sound-setting">环境声音</label><p>五首纯净音乐随场景切换，默认开启，可随时关闭。</p></div><input type="checkbox" id="sound-setting" '+(soundOn?'checked':'')+'></div><div class="control-reference"><span><kbd>W A S D</kbd> 或方向键移动</span><span><kbd>M</kbd> 展区地图</span><span><kbd>I</kbd> 作品索引</span><span><kbd>E</kbd> 查看附近展台</span><span><kbd>Esc</kbd> 关闭面板</span><span>拖动画面 · 调整视角</span></div><p class="setting-footnote">'+(mediaMotion.matches?'已遵循系统的减少动态效果设置。':'显示偏好会保存在当前浏览器。')+' 也可以完全通过地图和作品索引参观。</p>';
-  $('#quality-setting').value=settings.quality;
-  $('#quality-setting').addEventListener('change',e=>{settings.quality=e.target.value;saveSettings();world?.setQuality(settings.quality);});
+  content.innerHTML='<div class="panel-kicker">MAKE YOURSELF AT HOME</div><h2 id="panel-title" tabindex="-1">以舒服的方式探索。</h2>'+
+    '<div class="setting-row"><div><label for="quality-setting">画面精细度</label><p>自动模式优先使用精细，加载较慢时切换为均衡。</p></div>'+
+    '<select id="quality-setting"><option value="auto">'+automaticLabel()+'</option><option value="high">精细</option><option value="balanced">均衡</option><option value="low">轻量</option></select></div>'+
+    '<div class="setting-row"><div><label for="motion-setting">减少动态效果</label><p>静止装置动画，并直接到达目的地。</p></div><input type="checkbox" id="motion-setting" '+(reduced()?'checked':'')+' '+(mediaMotion.matches?'disabled':'')+'></div><div class="setting-row"><div><label for="sound-setting">环境声音</label><p>五首纯净音乐随场景切换，默认开启，可随时关闭。</p></div><input type="checkbox" id="sound-setting" '+(soundOn?'checked':'')+'></div><div class="control-reference"><span><kbd>W A S D</kbd> 或方向键移动</span><span><kbd>M</kbd> 展区地图</span><span><kbd>I</kbd> 作品索引</span><span><kbd>E</kbd> 查看附近展台</span><span><kbd>Esc</kbd> 关闭面板</span><span>拖动画面 · 调整视角</span></div><p class="setting-footnote">'+(mediaMotion.matches?'已遵循系统的减少动态效果设置。':'显示偏好会保存在当前浏览器。')+' 也可以完全通过地图和作品索引参观。</p>';
+  const quality = $('#quality-setting');
+  quality.value = settings.quality;
+  quality.addEventListener('change', () => {
+    settings.quality = quality.value;
+    saveSettings();
+    world?.setQuality(effectiveQuality());
+  });
   $('#motion-setting').addEventListener('change',e=>{settings.motion=e.target.checked?'reduced':'auto';saveSettings();applyMotion();});
   $('#sound-setting').addEventListener('change',()=>toggleSound());
   content.insertAdjacentHTML('beforeend','<p class="setting-footnote" id="sound-now"></p><p><a class="text-button" href="music/">试听五首纯净版音乐 →</a></p>');
@@ -163,6 +202,7 @@ function syncSound(){
   sound?.select(selectedTrack);
 }
 function route(){
+  clearPendingEntry();
   let hash;try{hash=decodeURIComponent(location.hash.slice(1));}catch{hash='index';}
   if(!hash){if(panel.open)panel.close();world?.setPaused(false);document.body.classList.remove('panel-open');if(lastFocus instanceof HTMLElement&&lastFocus.isConnected){lastFocus.focus({preventScroll:true});lastFocus=null;}syncSound();return;}
   if(hash==='map')renderMap();else if(hash==='index')renderIndex();else if(hash==='about')renderAbout();else if(hash==='contact')renderAbout(true);else if(hash==='settings')renderSettings();else if(hash.startsWith('project/')&&getProject(hash.slice(8)))renderProject(getProject(hash.slice(8)));else{renderIndex();announce('未找到这个展项，已打开作品索引。');}
@@ -187,10 +227,15 @@ function updateSoundUI(state=audioState){
   if($('#sound-setting'))$('#sound-setting').checked=soundOn;
   if($('#sound-now'))$('#sound-now').textContent=soundOn?(state.waiting?'声音已开启，点击页面后开始播放。':state.loading?'正在准备音乐…':'正在播放：'+title+' · 无底噪版'):'开启后，音乐会随参观场景自然过渡。';
 }
-function initSound(){
-  if(!sound)sound=createSoundtrack({onState:updateSoundUI,onError:(_error,continuing)=>toast(continuing?'下一首暂未加载成功，继续播放当前音乐。':'音乐暂时无法播放，请再点一次声音开关。')});
+function initSound(sceneReady) {
+  sound = createSoundtrack({
+    deferDownloadsUntil: sceneReady,
+    onState: updateSoundUI,
+    onError: (_error, continuing) => toast(continuing ? '下一首暂未加载成功，继续播放当前音乐。' : '音乐暂时无法播放，请再点一次声音开关。'),
+  });
   syncSound();
   sound.setHidden(document.hidden);
+  sound.setEnabled(true);
 }
 function toggleSound(){
   sound.setEnabled(!soundOn);
@@ -311,21 +356,34 @@ function fallback(error){
   setExploring(false);
   $('#load-status').textContent = '轻量浏览';
   exhibitCount.textContent = projects.length + ' WORKS';
-  $('#enter-button span').textContent = '浏览作品';
+  const requestedEntry = clearPendingEntry();
+  enterLabel.textContent = '浏览作品';
   canvas.dataset.ready = 'fallback';
-  if (panel.open) route();
+  if (requestedEntry) navigate('index');
+  else if (panel.open) route();
   console.warn('The Construct: using the accessible gallery fallback.', error?.message || '');
 }
 
-initSound();
-sound.setEnabled(true);
-route();
 async function boot(){
   if(new URLSearchParams(location.search).get('mode')==='lite'){fallback();return;}
+  // Measure this visit only. A background tab can be suspended during startup.
+  let visible = !document.hidden;
+  const stopMeasuring = () => { visible = false; };
+  document.addEventListener('visibilitychange', stopMeasuring, { once: true });
+  function checkStartup() {
+    if (!visible || automaticQuality === 'balanced' || performance.now() < startupBudget) return;
+    automaticQuality = 'balanced';
+    const option = $('#quality-setting option[value="auto"]');
+    if (option) option.textContent = automaticLabel();
+    if (settings.quality === 'auto') world?.setQuality(automaticQuality);
+  }
   try {
-    const {createWorld} = await import('./world.js?v=rain-2');
+    const brand = $('.brand-symbol');
+    const [{createWorld}] = await Promise.all([import('./world.js'), brand.decode()]);
+    // A slow download can reduce the cost of the very first render.
+    checkStartup();
     world = createWorld({
-      canvas, projects: featuredProjects, quality: settings.quality, reducedMotion: reduced(),
+      canvas, brand, projects: featuredProjects, quality: effectiveQuality(), reducedMotion: reduced(),
       onReady() {
         canvas.dataset.ready = 'true';
         $('#load-status').textContent = '空间已就绪';
@@ -339,11 +397,17 @@ async function boot(){
       },
       onError: fallback
     });
+    // Also include device time spent creating the scene and drawing the first frame.
+    checkStartup();
     if (panel.open) world.setPaused(true);
+    else if (clearPendingEntry()) enter();
   }
   catch(error){fallback(error);}
+  finally { document.removeEventListener('visibilitychange', stopMeasuring); }
 }
-boot();
+const sceneReady = boot();
+initSound(sceneReady);
+route();
 window.addEventListener('resize', () => {
   hotspotLayout = null;
   $('#touch-controls').hidden = !explored || failed || !(coarsePointer.matches || innerWidth <= 760);

@@ -6,7 +6,7 @@ const POSITIONS = [[-6.5, 4], [6.5, 4], [-6.5, -10], [6.5, -10], [-6.5, -24], [6
 const clamp = THREE.MathUtils.clamp;
 const smooth = t => t * t * (3 - 2 * t);
 
-export function createWorld({ canvas, projects, quality = 'balanced', reducedMotion = false, onReady, onUpdate, onStatus, onSelect, onError }) {
+export function createWorld({ canvas, brand, projects, quality = 'high', reducedMotion = false, onReady, onUpdate, onStatus, onSelect, onError }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0x080e0b);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -327,65 +327,65 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
     }
   }
 
-  // Keep the silhouette and the three hit areas in the favicon's 32-unit grid.
-  const bars = [[7, 10, 18], [14, 6, 16], [21, 2, 12]];
-  const mark = texture((ctx, w, h) => {
+  // Keep the moon's M, W and Z cutouts clear through the projected light.
+  const moonRadius = .37;
+  const mark = texture((ctx, width, height) => {
+    ctx.drawImage(brand, 0, 0, width, height);
+    ctx.globalCompositeOperation = 'source-atop';
     const rand = random(1225);
-    ctx.scale(w / 32, h / 32);
-    for (const [x, y, length] of bars) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.transform(1, -.5, 0, 1, 0, 0);
-      const gradient = ctx.createLinearGradient(0, 0, 0, length);
-      gradient.addColorStop(0, '#e3fff2');
-      gradient.addColorStop(.47, '#7cffc1');
-      gradient.addColorStop(1, '#03b985');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 4, length);
-      for (let i = 0; i < 56; i++) {
-        ctx.fillStyle = 'rgba(0,18,24,' + .32 * rand() + ')';
-        ctx.fillRect(4 * rand(), 0, .06 + rand() * .085, length * rand());
-      }
-      for (let i = 0; i < 39; i++) {
-        const lineWidth = rand() * 3;
-        const lineY = rand() * length;
-        ctx.fillStyle = 'rgba(2,16,20,' + (.14 + rand() * .53) + ')';
-        ctx.fillRect(4 - lineWidth, lineY, lineWidth, .025 + rand() * .08);
-        ctx.fillStyle = gradient;
-        ctx.globalAlpha = rand() * .98;
-        ctx.fillRect(4 + rand() * .7, lineY, rand(), .02 + rand() * .09);
-        ctx.globalAlpha = 1;
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, .125, length);
-      ctx.fillRect(0, 0, 4, .18);
-      ctx.restore();
+    for (let i = 0; i < 380; i++) {
+      ctx.fillStyle = 'rgba(0,32,38,' + .3 * rand() + ')';
+      ctx.fillRect(rand() * width, 0, 1 + rand() * 2, height * rand());
     }
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = 'rgba(219,255,246,' + rand() * .48 + ')';
+      ctx.fillRect(rand() * width, rand() * height, 1 + rand() * 2.5, rand() * height * .47);
+    }
+    ctx.fillStyle = 'rgba(2,22,24,.26)';
+    for (let y = 0; y < height; y += 8) ctx.fillRect(0, y, width, 1.5);
+    // Let the light from the hall show through the centre of the projection.
+    const radius = width * moonRadius;
+    const rim = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, radius);
+    rim.addColorStop(0, 'rgba(0,0,0,.46)');
+    rim.addColorStop(.89, 'rgba(0,0,0,.58)');
+    rim.addColorStop(1, 'black');
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = rim;
+    ctx.fillRect(0, 0, width, height);
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, radius, 0, Math.PI * 2);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.strokeStyle = '#dcfffa';
+    ctx.lineWidth = 12;
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = 'rgba(3,21,26,.4)';
+    ctx.fill();
   }, 1024);
   const gateZ = -45.5;
-  const markSize = 14.35;
-  const unit = markSize / 32;
+  const markSize = 12;
   const logo = new THREE.Group();
   logo.position.z = gateZ;
   scene.add(logo);
   const emblem = new THREE.Mesh(planeGeometry, new THREE.MeshBasicMaterial({
-    map: mark, transparent: true, depthWrite: false, fog: false, toneMapped: false
+    map: mark, color: 0xc7fff2, transparent: true, depthWrite: false, fog: false, toneMapped: false
   }));
   emblem.scale.set(markSize, markSize, 1);
   emblem.renderOrder = 4;
   logo.add(emblem);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(markSize * moonRadius, 48), mats.hit);
+  disc.userData.id = 'about';
+  logo.add(disc);
+  const stroke = box(markSize, markSize * .24, .1, 0, 0, 0, mats.hit, logo);
+  stroke.userData.id = 'about';
+  targets.push(disc, stroke);
   const halo = glow(0, -.85, 0, 40, 38, .35, mint, logo);
-  for (const [x, y, length] of bars) {
-    const cx = (x + 2 - 16) * unit;
-    const cy = (16 - y + 1 - length / 2) * unit;
-    const height = length * unit;
-    const hit = box(6 * unit, height + 2 * unit, .1, cx, cy, 0, mats.hit, logo);
-    hit.userData.id = 'about';
-    targets.push(hit);
-    glow(cx, cy, .04, 7.8, height * 2.15, .46, mint, logo).renderOrder = 5;
-    glow(cx, cy + height * .42, .08, 5.2, 5.2, .32, glint, logo).renderOrder = 5;
-    glow(cx, .24, gateZ + .42, 5, 1.8, .56, mint);
+  glow(1, 3.1, -.1, 14, 11, .25, 0xafffda, logo);
+  glow(-1, -3.1, -.1, 14, 9, .34, mint, logo);
+  for (const side of [-1, 1]) {
+    glow(side * markSize * .39, -side * markSize * .1, .04, 5, .44, .36, glint, logo).renderOrder = 5;
   }
+  glow(0, .24, gateZ + .42, 11, 1.8, .56, mint);
   const mist = glow(0, 1.9, gateZ + 1, 40, 10, .86, 0xffffff, scene, haze);
   mist.renderOrder = 5;
   glow(0, 1.15, -13, 27, 4, .52, 0xffffff, scene, haze);
@@ -403,8 +403,9 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
     const far = THREE.MathUtils.smoothstep(distance, 6.5, 34);
     const breath = Math.sin(t * .82);
     logo.scale.setScalar(.22 + .78 * far);
-    logo.position.y = 3.7 + 3.15 * far + .1 * breath;
-    halo.material.opacity = .2 + .15 * far + .025 * breath + .12 * sweep(gateZ);
+    logo.position.y = 3.7 + 3.25 * far + .1 * breath;
+    emblem.material.opacity = .94 - .1 * far;
+    halo.material.opacity = .2 + .1 * far + .025 * breath + .12 * sweep(gateZ);
     signature.material.opacity = 1 - THREE.MathUtils.smoothstep(distance, 9, 22);
     mist.material.opacity = .17 + .69 * far;
     footLight.material.opacity = .24 + .36 * far;
@@ -740,6 +741,7 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
       }
     },
     setQuality(value) {
+      if (state.quality === value) return;
       state.quality = value;
       resize();
     },

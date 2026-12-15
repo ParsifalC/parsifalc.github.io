@@ -1,7 +1,8 @@
 import { constants } from 'node:fs';
-import { copyFile, lstat, mkdir, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build as bundle } from 'esbuild';
 import { archiveFiles } from './archives.mjs';
 import { writingFiles } from './writing.mjs';
 
@@ -42,6 +43,54 @@ async function optionalStat(path) {
   } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw error;
+  }
+}
+
+// Serve the entrance and its controls in the HTML response. The 3D world is
+// a single cacheable module, requested as soon as the browser reads the head.
+async function bundleEntrance(root, files) {
+  const home = files.find(file => file.path === 'index.html');
+  if (!home) return;
+  const html = await readFile(home.source, 'utf8');
+  const stylesheet = '<link rel="stylesheet" href="src/styles.css">';
+  const script = '<script type="module" src="src/main.js"></script>';
+  if (!html.includes(stylesheet) || !html.includes(script)) throw new Error('Missing entrance styles or script.');
+
+  const { outputFiles } = await bundle({
+    absWorkingDir: root,
+    entryPoints: ['src/main.js', 'src/styles.css'],
+    outdir: '.',
+    chunkNames: 'src/[name]-[hash]',
+    write: false,
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    target: 'es2020',
+    minify: true,
+    charset: 'utf8',
+    loader: { '.webp': 'dataurl' },
+    external: [join(root, 'assets/entrance.webp')],
+  });
+  const outputs = new Map(outputFiles.map(file => [relative(root, file.path).split(sep).join('/'), file]));
+  const world = [...outputs.keys()].find(path => path.startsWith('src/world-'));
+  if (!world) throw new Error('Missing 3D module.');
+  const preload = `<script>
+    if (new URLSearchParams(location.search).get('mode') !== 'lite') {
+      const link = document.createElement('link');
+      link.rel = 'modulepreload';
+      link.href = '${world}';
+      document.head.append(link);
+    }
+  </script>`;
+  // The header and WebGL texture use the same transparent version of the icon.
+  const mark = await readFile(join(root, 'favicon.svg'), 'base64');
+  const page = html
+    .replaceAll('src="favicon.svg#mark"', 'src="data:image/svg+xml;base64,' + mark + '#mark"')
+    .replace(stylesheet, () => preload + '<style>' + outputs.get('styles.css').text + '</style>')
+    .replace(script, () => '<script type="module">' + outputs.get('main.js').text + '</script>');
+  home.read = () => page;
+  for (const [path, file] of outputs) {
+    if (path.startsWith('src/')) files.push({ path, read: () => file.contents });
   }
 }
 
@@ -90,6 +139,7 @@ export async function build() {
     included.push(entry);
   }
 
+  await bundleEntrance(root, files);
   for (const [path, read] of await archiveFiles(isPublishablePath)) {
     files.push({ path, read });
   }

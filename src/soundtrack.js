@@ -14,6 +14,7 @@ const smooth = t => t * t * (3 - 2 * t);
 export function createSoundtrack({
   onState = () => {},
   onError = () => {},
+  deferDownloadsUntil,
   contextFactory = () => {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) throw new Error('Web Audio unavailable');
@@ -71,7 +72,7 @@ export function createSoundtrack({
     if (layers.has(track)) return;
     if (pending.has(track)) return pending.get(track);
     const work = (async () => {
-      const url = new URL('../assets/audio/' + SOUNDTRACKS[track].file + '-loop.wav', import.meta.url);
+      const url = 'assets/audio/' + SOUNDTRACKS[track].file + '-loop.wav';
       const response = await fetchAudio(url);
       if (!response.ok) throw new Error('Audio resource unavailable');
       const buffer = await context.decodeAudioData(await response.arrayBuffer());
@@ -96,6 +97,12 @@ export function createSoundtrack({
     loading = current !== track && !layers.has(track);
     emit();
     try {
+      // Unlock audio on the gesture, but let the startup module use the connection first.
+      if (deferDownloadsUntil) {
+        await deferDownloadsUntil;
+        deferDownloadsUntil = null;
+        if (request !== version || !enabled || hidden) return;
+      }
       await load(track);
       if (request !== version || !enabled) return;
       if (current !== track) crossfade(track);
