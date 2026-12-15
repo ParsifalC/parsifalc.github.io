@@ -4,6 +4,8 @@ import { realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { archiveFiles } from './archives.mjs';
+import { isPublishablePath } from './build.mjs';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const HOST = '127.0.0.1';
@@ -86,6 +88,7 @@ function sendText(request, response, status, message) {
 
 export async function createDevServer({ root = PROJECT_ROOT } = {}) {
   const documentRoot = await realpath(root);
+  const snapshots = root === PROJECT_ROOT ? await archiveFiles(isPublishablePath) : new Map();
 
   async function checkedRealPath(path) {
     if (!isInside(documentRoot, path)) throw httpError(403);
@@ -103,6 +106,25 @@ export async function createDevServer({ root = PROJECT_ROOT } = {}) {
     }
     try {
       const pathname = parseRequestPath(request.url);
+      const key = pathname.slice(1);
+      const read = snapshots.get(key.endsWith('/') ? key + 'index.html' : key);
+      if (read) {
+        const body = await read();
+        response.writeHead(200, {
+          'Content-Type': MIME_TYPES.get(extname(key)) ?? 'text/html; charset=utf-8',
+          'Content-Length': body.length,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'no-cache',
+        });
+        response.end(request.method === 'HEAD' ? undefined : body);
+        return;
+      }
+      if (!pathname.endsWith('/') && (key === 'archive' || snapshots.has(key + '/index.html'))) {
+        const url = new URL(request.url, 'http://127.0.0.1');
+        response.writeHead(301, { Location: url.pathname + '/' + url.search });
+        response.end();
+        return;
+      }
       let path = await checkedRealPath(resolve(documentRoot, '.' + pathname));
       let info = await stat(path);
       if (info.isDirectory()) {

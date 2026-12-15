@@ -4,7 +4,7 @@
 
 ## 本地开发
 
-安装可运行原生 ESM 和 Node 标准库文件 API 的 Node.js，然后在仓库根目录运行：
+使用带完整提交历史和标签的 Git 克隆，安装 Node.js（发布环境使用 24）。如果本地缺少归档标签，运行 `git fetch origin --tags`。在仓库根目录运行：
 
 ```sh
 npm run dev
@@ -29,18 +29,17 @@ node scripts/build.mjs
 构建仅清理仓库内的 `dist/`，再复制以下已存在的条目；缺失项会列出并跳过，不生成占位文件：
 
 ```text
-index.html  music/  src/  vendor/  assets/  docs/
+index.html  music/  src/  vendor/  assets/  docs/  archive/
 favicon.svg  site.webmanifest  CNAME  .nojekyll  robots.txt  sitemap.xml
 ```
 
 依赖目录、测试、测试产物、隐藏配置与已知研究采集目录不会进入产物；输入符号链接及符号链接形式的 `dist` 会使构建失败。发布前仍需确认公开素材目录只包含适合公开的内容。
 
-GitHub Pages 可采用以下任一方式，均需自行配置发布来源：
+推送到 `master` 后，GitHub Actions 的 `.github/workflows/pages.yml` 会检出完整历史、运行测试、构建并发布 `dist/` 到 GitHub Pages。发布源为 GitHub Actions，正式域名为 `izmw.me`。
 
-- **仓库根目录直接发布**：选择相应分支的根目录作为 Pages 来源，原生 ESM 文件即可直接提供给浏览器；保留 `.nojekyll`。
-- **发布构建产物**：运行构建后，将整个 `dist/` 作为 Pages artifact 交给发布工作流，或交给其他静态托管服务。Pages 的分支目录选择不会直接识别 `/dist`，产物发布需另行配置。
+### 时间档案馆
 
-本仓库的开发、构建命令不会提交、推送或部署。使用现有自定义域名时保留 `CNAME`；更换域名或使用项目子路径时，发布前同步检查资源路径、canonical、manifest、robots 和 sitemap。
+本地预览与构建都会从 `archive/v1` 等 Git 标签读取历史站点，校验提交后提供 `/archive/v1/` 等独立路径。旧版入口会加上返回当前站点的链接和独立的页面元数据。新增归档时，从已发布的提交创建并推送 `archive/v2` 等新标签，在 `scripts/archives.mjs` 的 `versions` 中登记完整提交哈希，在 `archive/index.html` 加入入口与实景截图，再发布主分支。
 
 ## 内容与交互
 

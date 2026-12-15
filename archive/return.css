@@ -1,0 +1,17 @@
+.return-now {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--green);
+  font: 11px var(--mono);
+  white-space: nowrap;
+}
+.return-now:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 900px) {
+  .keyboard-hints { display: none; }
+}
+@media (max-width: 520px) {
+  .footer-controls { gap: 12px; }
+  .footer-controls #sound-button span { display: none; }
+  .return-now { font-size: 10px; }
+}

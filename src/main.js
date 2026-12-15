@@ -1,5 +1,5 @@
 import { profile, categories, projects, featuredProjects, getProject } from './content.js';
-import { projectArt } from './art.js';
+import { projectArt, projectThumbnail } from './art.js?v=rain-1';
 import { createSoundtrack, SOUNDTRACKS } from './soundtrack.js?v=hidden-celesta-1';
 
 const $ = selector => document.querySelector(selector);
@@ -7,6 +7,8 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<'
 const panel = $('#panel');
 const content = $('#panel-content');
 const canvas = $('#world');
+const exhibitCount = $('#exhibit-count');
+exhibitCount.textContent = String(featuredProjects.length).padStart(2, '0') + ' EXHIBITS';
 const mediaMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarsePointer = matchMedia('(pointer: coarse)');
 const settings = (() => { try { const saved=JSON.parse(localStorage.getItem('construct-settings')||'{}'); return {quality:['low','balanced','high'].includes(saved.quality)?saved.quality:'balanced',motion:['auto','reduced'].includes(saved.motion)?saved.motion:'auto'}; } catch { return {quality:'balanced',motion:'auto'}; } })();
@@ -39,7 +41,12 @@ function setExploring(value){
   $('#crosshair').hidden=!value||failed;
   $('#touch-controls').hidden=!value||failed||!(coarsePointer.matches||innerWidth<=760);
   $('#explore-hint').hidden=!value||failed;
-  if(!value){$('#focus-exhibit').hidden=true;$('#location-label').textContent='00 / ARRIVAL';}
+  if (!value) {
+    nearest = null;
+    $('#focus-exhibit').hidden = true;
+    $('#location-label').textContent = '00 / ARRIVAL';
+    for (const button of hotspots.values()) button.dataset.visible = 'false';
+  }
   syncSound();
 }
 function enter(){if(failed){navigate('index');return;}if(!world){toast('空间正在准备，也可以先浏览作品。');return;}setExploring(true);world.start();canvas.focus({preventScroll:true});announce('已进入展馆。拖动观察，使用方向键移动，或点击展台。');}
@@ -66,20 +73,63 @@ function projectRows(){
   const visible=projects.filter(p=>(filter==='all'||p.category===filter)&&(!term||[p.title,p.kicker,p.summary,...p.tech].join(' ').toLocaleLowerCase().includes(term)));
   $('#result-count').textContent=String(visible.length).padStart(2,'0')+' / '+String(projects.length).padStart(2,'0');
   const list=$('#project-list');
-  list.innerHTML=visible.length?visible.map(p=>'<button class="project-row" data-action="project" data-id="'+p.id+'"><span class="row-number">'+p.number+'</span><span class="row-main"><strong>'+escape(p.title)+'</strong><p>'+escape(p.summary)+'</p></span><span class="row-category">'+escape(category(p.category)?.label||'')+'</span><span class="row-arrow" aria-hidden="true">↗</span></button>').join(''):'<div class="empty-state"><strong>没有找到相关作品</strong><span>换一个关键词，或查看全部项目。</span><br><button data-action="reset-search">清除筛选 →</button></div>';
+  list.innerHTML = visible.map(project => `
+    <button class="project-row" data-action="project" data-id="${project.id}">
+      <span class="row-number">${project.number}</span>
+      ${projectThumbnail(project)}
+      <span class="row-main">
+        <strong>${escape(project.title)}</strong>
+        <span>${escape(project.summary)}</span>
+      </span>
+      <span class="row-category">${escape(category(project.category)?.label || '')}</span>
+      <span class="row-arrow" aria-hidden="true">↗</span>
+    </button>`).join('') || `
+    <div class="empty-state">
+      <strong>没有找到相关作品</strong>
+      <span>换一个关键词，或查看全部项目。</span><br>
+      <button data-action="reset-search">清除筛选 →</button>
+    </div>`;
 }
 function renderIndex(){
   panel.className='wide';$('#panel-path').textContent='DIRECTORY / ALL WORKS';
-  content.innerHTML='<div class="panel-kicker">A COLLECTION OF EXPLORATIONS</div><div class="index-topline"><h2 id="panel-title" tabindex="-1">作品索引<span class="green-period">.</span></h2><span class="index-count" id="result-count"></span></div><p class="panel-lead">从一个想法，到可以使用的作品。选择你感兴趣的方向。</p>'+
-    '<div class="search-wrap"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg><input id="project-search" type="search" placeholder="搜索项目、方向或技术…" aria-label="搜索作品" autocomplete="off" value="'+escape(query)+'"></div>'+
-    '<div class="filter-list" aria-label="作品分类">'+[{id:'all',label:'全部作品'},...categories].map(c=>'<button class="filter-button '+(filter===c.id?'active':'')+'" data-action="filter" data-filter="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+escape(c.label)+'</button>').join('')+'</div><div class="project-list" id="project-list" aria-live="polite"></div>';
+  content.innerHTML='<div class="index-topline"><h2 id="panel-title" tabindex="-1">作品索引<span class="green-period">.</span></h2><span class="index-count" id="result-count"></span>'+
+    '<div class="search-wrap"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg><input id="project-search" type="search" placeholder="搜索项目、方向或技术…" aria-label="搜索作品" autocomplete="off" value="'+escape(query)+'"></div></div>'+
+    '<div class="filter-list" aria-label="作品分类">'+[{id:'all',label:'全部'},...categories].map(c=>'<button class="filter-button '+(filter===c.id?'active':'')+'" data-action="filter" data-filter="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+escape(c.label)+'</button>').join('')+'</div><div class="project-list" id="project-list" aria-live="polite"></div>';
   projectRows();$('#project-search').addEventListener('input',e=>{query=e.target.value;projectRows();});
-  content.insertAdjacentHTML('beforeend','<div class="index-footer"><span>每个作品，都是一次持续的探索。</span><button class="text-button" data-action="about">关于 Parsifal ↗</button></div>');
+  content.insertAdjacentHTML('beforeend','<div class="index-footer"><button class="text-button" data-action="about">关于 Parsifal ↗</button></div>');
 }
 function renderMap(){
-  panel.className='wide';$('#panel-path').textContent='SPATIAL INDEX / FLOOR 01';
+  panel.className = 'wide map-panel';
+  $('#panel-path').textContent = 'SPATIAL INDEX / FLOOR 01';
   const pairs=[[4,5],[2,3],[0,1]];
-  content.innerHTML='<div class="panel-kicker">FIND YOUR WAY</div><h2 id="panel-title" tabindex="-1">选择一个目的地。</h2><p class="panel-lead">六个展台，三条探索线索。点击展台，镜头会带你前往。</p><div class="map-layout"><div class="floor-map" aria-label="展馆平面图">'+pairs.map(pair=>'<div class="floor-map-pair">'+pair.map(i=>{const p=featuredProjects[i];return '<button class="floor-node '+(nearest===p.id?'active':'')+'" data-action="travel" data-id="'+p.id+'" aria-label="前往 '+escape(p.title)+' 展台">'+p.number+'<small>'+escape(p.id==='teacher'?'TEACHER':p.title.toUpperCase())+'</small></button>';}).join('')+'</div>').join('')+'<span class="floor-map-entry">↑ ENTRANCE / 入口</span></div><div class="map-legend">'+featuredProjects.map(p=>'<button data-action="travel" data-id="'+p.id+'"><span>'+p.number+'</span><div><strong>'+escape(p.title)+'</strong><small>'+escape(p.kicker)+'</small></div><span class="legend-arrow">↗</span></button>').join('')+'</div></div><p class="map-note">随时可以使用作品索引直接阅读。移动端：拖动观察，使用左下角方向按钮移动。</p>';
+  const lead = failed ? '点击展台，直接阅读对应的作品介绍。' : '选择展台，镜头会带你前往。';
+  const floorPlan = pairs.map(pair => {
+    const nodes = pair.map(index => {
+      const project = featuredProjects[index];
+      const title = project.id === 'teacher' ? 'Teacher' : project.title;
+      return `<button class="floor-node ${nearest === project.id ? 'active' : ''}"
+        data-action="travel" data-id="${project.id}" aria-label="${failed ? '查看' : '前往'} ${escape(project.title)} 展台">
+        ${project.number}<small>${escape(title)}</small>
+      </button>`;
+    });
+    return '<div class="floor-map-pair">' + nodes.join('') + '</div>';
+  });
+  const legend = featuredProjects.map(project => `
+    <button data-action="travel" data-id="${project.id}">
+      <span>${project.number}</span>
+      <span><strong>${escape(project.title)}</strong><small>${escape(project.kicker)}</small></span>
+      <span class="legend-arrow" aria-hidden="true">↗</span>
+    </button>`);
+  content.innerHTML = `
+    <h2 id="panel-title" tabindex="-1">展区地图<span class="green-period">.</span></h2>
+    <p class="panel-lead">${lead}</p>
+    <div class="map-layout">
+      <div class="floor-map" aria-label="展馆平面图">
+        ${floorPlan.join('')}
+        <span class="floor-map-entry">↑ ENTRANCE / 入口</span>
+      </div>
+      <div class="map-legend">${legend.join('')}</div>
+    </div>`;
 }
 function renderAbout(contactOnly=false){
   panel.className='about-panel';$('#panel-path').textContent=contactOnly?'CONNECTION / SAY HELLO':'IDENTITY / THE MAKER';
@@ -172,19 +222,71 @@ document.querySelectorAll('[data-move]').forEach(button=>{
 });
 
 const hotspots=new Map(featuredProjects.map(p=>{const b=document.createElement('button');b.className='hotspot';b.dataset.action='project';b.dataset.id=p.id;b.dataset.visible='false';b.setAttribute('aria-label','查看 '+p.title);b.innerHTML='<span class="hotspot-number">'+p.number+'</span><span>'+escape(p.id==='teacher'?'TEACHER':p.title.toUpperCase())+'</span><span class="hotspot-arrow" aria-hidden="true">↗</span>';$('#hotspots').appendChild(b);return[p.id,b];}));
+// Reserve space for the controls and give closer exhibits priority in perspective.
+function positionHotspots(exhibits, focusedId) {
+  const occupied = [$('.mini-map'), $('#focus-exhibit'), $('#touch-controls'), $('#explore-hint')]
+    .map(element => element.getBoundingClientRect())
+    .filter(rect => rect.width);
+  const availableTop = Math.max($('.site-header').offsetHeight, $('.world-status').getBoundingClientRect().bottom) + 10;
+  const availableBottom = $('.experience-footer').getBoundingClientRect().top - 10;
+  const labels = exhibits.map(exhibit => {
+    const button = hotspots.get(exhibit.id);
+    return { exhibit, button, width: button.offsetWidth, height: button.offsetHeight };
+  });
+  labels.sort((a, b) => a.exhibit.distance - b.exhibit.distance);
+  for (const { exhibit, button, width, height } of labels) {
+    const bottom = Math.round(exhibit.y);
+    const top = bottom - height;
+    const left = Math.max(10, Math.min(innerWidth - width - 10, Math.round(exhibit.x - width / 2)));
+    const right = left + width;
+    const fits = exhibit.visible && exhibit.id !== focusedId && top >= availableTop && bottom <= availableBottom &&
+      exhibit.x >= left + 6 && exhibit.x <= right - 6;
+    const visible = fits && !occupied.some(rect =>
+      right + 10 > rect.left && left - 10 < rect.right && bottom + 12 > rect.top && top - 12 < rect.bottom
+    );
+    button.dataset.visible = String(visible);
+    button.tabIndex = visible ? 0 : -1;
+    if (visible) {
+      occupied.push({ left, top, right, bottom });
+      button.style.setProperty('--anchor', Math.round(exhibit.x - left) + 'px');
+      button.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
+      button.classList.toggle('active', nearest === exhibit.id);
+    }
+  }
+}
 function updateWorld(data){
   canvas.dataset.frames=String(data.frames);canvas.dataset.x=data.x.toFixed(3);canvas.dataset.z=data.z.toFixed(3);
   $('#coordinates').textContent='X '+data.x.toFixed(1).padStart(4,'0')+' · Z '+data.z.toFixed(1).padStart(4,'0');
   const x=70+data.x*4.5,y=133-(23-data.z)*1.86;$('#mini-player').setAttribute('transform','translate('+x+' '+Math.max(12,Math.min(140,y))+') rotate('+(-data.yaw*180/Math.PI)+')');
-  for(const e of data.exhibits){const b=hotspots.get(e.id);if(!b)continue;const width=b.offsetWidth||140;const obscured=!explored&&e.x<innerWidth*.56&&e.y>innerHeight*.26;const visible=e.visible&&!obscured&&e.y<innerHeight-95&&e.y>108&&e.x>width/2+12&&e.x<innerWidth-width/2-12;b.dataset.visible=String(visible);b.tabIndex=visible?0:-1;b.style.transform='translate('+Math.round(e.x-width/2)+'px, '+Math.round(e.y)+'px)';b.classList.toggle('active',nearest===e.id);}
-  nearest=data.nearest;
-  const current=nearest?getProject(nearest):null;
-  $('#focus-exhibit').hidden=!explored||!current||data.traveling;
-  $('#explore-hint').hidden=!explored||!!current||failed;
-  if(current&&explored){$('#focus-title').textContent=current.title;$('#focus-category').textContent=category(current.category)?.en+' / '+current.number;$('#location-label').textContent=current.number+' / '+(current.id==='teacher'?'TEACHER':current.title.toUpperCase());}else if(explored){$('#location-label').textContent=data.traveling?'→ / IN TRANSIT':'01 / THE CONSTRUCT';}
+  if (!explored) return;
+  nearest = data.nearest;
+  const current = nearest ? getProject(nearest) : null;
+  const focused = current && !data.traveling;
+  $('#focus-exhibit').hidden = !focused;
+  $('#explore-hint').hidden = !!current || data.traveling;
+  if (focused) {
+    $('#focus-title').textContent = current.title;
+    $('#focus-category').textContent = category(current.category)?.en + ' / ' + current.number;
+    const label = current.id === 'teacher' ? 'TEACHER' : current.title.toUpperCase();
+    $('#location-label').textContent = current.number + ' / ' + label;
+  } else {
+    $('#location-label').textContent = data.traveling ? '→ / IN TRANSIT' : '01 / THE CONSTRUCT';
+  }
+  positionHotspots(data.exhibits, focused ? current.id : null);
 }
 function fallback(error){
-  if(failed)return;failed=true;world?.dispose();world=null;document.body.classList.add('no-webgl');setExploring(false);$('#fallback-notice').hidden=false;$('#world-state').textContent='CONSTRUCT / LIGHT MODE';$('#load-status').textContent='轻量浏览已就绪';$('#enter-button').querySelector('span').textContent='浏览作品';$('#crosshair').hidden=true;canvas.dataset.ready='fallback';console.warn('The Construct: using the accessible gallery fallback.',error?.message||'');
+  if (failed) return;
+  failed = true;
+  world?.dispose();
+  world = null;
+  document.body.classList.add('no-webgl');
+  setExploring(false);
+  $('#load-status').textContent = '轻量浏览';
+  exhibitCount.textContent = projects.length + ' WORKS';
+  $('#enter-button span').textContent = '浏览作品';
+  canvas.dataset.ready = 'fallback';
+  if (panel.open) route();
+  console.warn('The Construct: using the accessible gallery fallback.', error?.message || '');
 }
 
 initSound();
@@ -192,7 +294,24 @@ sound.setEnabled(true);
 route();
 async function boot(){
   if(new URLSearchParams(location.search).get('mode')==='lite'){fallback();return;}
-  try{const {createWorld}=await import('./world.js');world=createWorld({canvas,projects:featuredProjects,quality:settings.quality,reducedMotion:reduced(),onReady(){canvas.dataset.ready='true';$('#world-state').textContent='CONSTRUCT / READY';$('#load-status').textContent='空间已就绪';},onUpdate:updateWorld,onSelect:id=>{if(['about','index'].includes(id))navigate(id);else navigate('project/'+id);},onError:fallback});if(panel.open)world.setPaused(true);}
+  try {
+    const {createWorld} = await import('./world.js?v=rain-1');
+    world = createWorld({
+      canvas, projects: featuredProjects, quality: settings.quality, reducedMotion: reduced(),
+      onReady() {
+        canvas.dataset.ready = 'true';
+        $('#load-status').textContent = '空间已就绪';
+      },
+      onUpdate: updateWorld,
+      onSelect(id) {
+        if (id === 'archive') location.assign($('.nav-archive').href);
+        else if (id === 'about' || id === 'index') navigate(id);
+        else navigate('project/' + id);
+      },
+      onError: fallback
+    });
+    if (panel.open) world.setPaused(true);
+  }
   catch(error){fallback(error);}
 }
 boot();

@@ -13,7 +13,7 @@
   <link rel="canonical" href="https://izmw.me/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="site.webmanifest">
-  <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="src/styles.css?v=rain-1">
   <title>Parsifal — The Construct · 数字构造空间</title>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Parsifal","url":"https://izmw.me","jobTitle":"Full-Stack + AI Engineer","sameAs":["https://github.com/ParsifalC"],"knowsAbout":["AI Agents","Full-Stack Development","Python","TypeScript","Swift","Automation"]}</script>
 </head>
@@ -23,38 +23,44 @@
   <div class="scene-shade" aria-hidden="true"></div><div class="film-grain" aria-hidden="true"></div><div class="scanlines" aria-hidden="true"></div>
   <div id="hotspots" class="hotspots" aria-label="展台入口"></div>
   <header class="site-header">
-    <a class="brand" href="#" aria-label="Parsifal，返回入口" data-action="home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>PARSIFAL<span class="brand-divider"> / </span><span class="brand-space">CONSTRUCT</span><span class="brand-cursor" aria-hidden="true"></span></span></a>
+    <a class="brand" href="#" aria-label="Parsifal，返回入口" data-action="home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>PARSIFAL<span class="brand-divider"> / </span><span class="brand-space">CONSTRUCT</span></span></a>
     <nav class="header-nav" aria-label="主导航">
       <button class="nav-button" data-action="map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 4 5-2 6 2 5-2v14l-5 2-6-2-5 2V4Zm5-2v14m6-12v14"/></svg><span>展区地图</span><kbd>M</kbd></button>
       <button class="nav-button" data-action="index"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h1M2 10h1M2 16h1"/></svg><span>作品索引</span><kbd>I</kbd></button>
+      <a class="nav-button nav-archive" href="/archive/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8a8 8 0 1 1 1 6M2 3v5h5M10 5v5l3 2"/></svg>时间档案</a>
       <button class="nav-button nav-about" data-action="about">关于我<span class="nav-arrow">↗</span></button>
     </nav>
   </header>
   <main id="experience">
-    <div class="world-status" aria-hidden="true"><span class="status-light"></span><span id="world-state">CONSTRUCT / LOADING</span><span class="status-rule"></span><span id="coordinates">X 00.0 · Z 22.0</span></div>
+    <div class="world-status" aria-hidden="true"><span class="status-light"></span><span>CONSTRUCT</span><span class="status-rule"></span><span id="coordinates">X 00.0 · Z 23.0</span></div>
     <section id="intro" class="intro" aria-labelledby="intro-title">
-      <div class="eyebrow"><span class="tiny-cross">+</span> A PERSONAL SPACE BY PARSIFAL</div>
+      <div class="eyebrow">FULL-STACK + AI ENGINEER</div>
       <h1 id="intro-title">ENTER THE<br><em>CONSTRUCT.</em></h1>
-      <div class="intro-caption"><span class="caption-line"></span><p>在代码之外，走进我的世界。</p></div>
+      <p class="intro-caption">在代码之外，走进我的世界。</p>
       <p class="intro-description">AI 产品、Agent 与自动化系统。<br>一些想法，一些作品，一直在继续的探索。</p>
-      <div class="intro-actions"><button id="enter-button" class="primary-button" data-action="enter"><span>开始探索</span><span class="button-arrow">↗</span></button><button class="text-button" data-action="index">直接浏览作品 <span>→</span></button></div>
-      <div class="intro-footnote"><span id="load-status">正在构建空间</span><span class="footnote-divider"></span><span>06 EXHIBITS / 自由参观</span></div>
+      <div class="intro-actions">
+        <button id="enter-button" class="primary-button" data-action="enter"><span>开始探索</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+        <button class="text-button" data-action="index">直接浏览作品 <span aria-hidden="true">→</span></button>
+      </div>
     </section>
     <div id="explore-hint" class="explore-hint" hidden><span class="hint-bracket">[</span><span id="explore-hint-text">拖动观察 · 点击展台查看作品</span><span class="hint-bracket">]</span></div>
     <button id="focus-exhibit" class="focus-exhibit" hidden><span class="focus-icon">+</span><span><small id="focus-category"></small><strong id="focus-title"></strong></span><span class="focus-enter">查看 <kbd>E</kbd></span></button>
     <div class="crosshair" id="crosshair" aria-hidden="true" hidden></div>
     <aside class="mini-map" aria-label="当前展馆位置"><button class="mini-map-open" data-action="map" aria-label="打开完整展区地图"><span class="mini-map-heading"><span>FLOOR 01</span><span>↗</span></span><svg id="mini-map-svg" viewBox="0 0 140 155" role="img" aria-label="展台分布与当前位置"><path class="map-wall" d="M19 140V12h102v128M19 40h102M19 80h102M19 120h102M56 12V3h28v9"/><path class="map-aisle" d="M70 132V15"/><g class="map-nodes"><rect x="30" y="108" width="11" height="11"/><rect x="99" y="108" width="11" height="11"/><rect x="30" y="68" width="11" height="11"/><rect x="99" y="68" width="11" height="11"/><rect x="30" y="28" width="11" height="11"/><rect x="99" y="28" width="11" height="11"/></g><g id="mini-player" transform="translate(70 133)"><circle r="8" class="player-glow"/><path d="m0-5 4 9-4-2-4 2Z" class="player-icon"/></g></svg><span id="mini-map-label" class="mini-map-label"><span class="status-light"></span> YOU ARE HERE</span></button></aside>
     <div id="touch-controls" class="touch-controls" aria-label="移动控制" hidden><button data-move="forward" aria-label="向前移动">↑</button><div><button data-move="left" aria-label="向左移动">←</button><button data-move="backward" aria-label="向后移动">↓</button><button data-move="right" aria-label="向右移动">→</button></div></div>
-    <div id="fallback-notice" class="fallback-notice" hidden><span>当前设备已切换至轻量浏览</span><button data-action="index">查看全部作品 →</button></div>
   </main>
   <footer class="experience-footer">
-    <div class="location-caption"><span class="location-marker"></span><span id="location-label">00 / ARRIVAL</span><span class="footer-byline">FULL-STACK + AI ENGINEER</span></div>
+    <div class="arrival-status" role="status">
+      <span class="status-light"></span><span id="load-status">正在构建空间</span>
+      <span id="exhibit-count"></span>
+    </div>
+    <div class="location-caption"><span class="location-marker"></span><span id="location-label">00 / ARRIVAL</span></div>
     <div class="keyboard-hints" id="keyboard-hints"><span><kbd>W A S D</kbd> 移动</span><span><span class="drag-icon">↔</span> 拖动观察</span><span><kbd>E</kbd> 查看</span></div>
     <div class="footer-controls"><button id="sound-button" data-action="sound" aria-label="开启环境声音" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8H1v4h3l5 4V4L4 8Zm9-1 5 6m0-6-5 6"/></svg><span>SOUND OFF</span></button><button data-action="settings" aria-label="显示与操作设置"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16M6 2v6m8-1v6m-8-1v6"/></svg></button></div>
   </footer>
   <dialog id="panel" aria-labelledby="panel-title"><div class="panel-header"><a class="panel-brand" href="#" data-action="home">P / CONSTRUCT</a><span id="panel-path"></span><button class="icon-button" data-action="close" aria-label="关闭面板"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div><div id="panel-content" class="panel-content"></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div><div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
   <noscript><div class="noscript-content"><h1>Parsifal · Full-Stack + AI Engineer</h1><p>我从 iOS 交互开发走向 AI 产品、Agent 协作与自动化基础设施。这个数字展馆需要 JavaScript；你也可以直接在 GitHub 查看我的公开作品。</p><p><a href="https://github.com/ParsifalC">GitHub · @ParsifalC</a> · <a href="mailto:zmw@izmw.me">联系我</a></p></div></noscript>
-  <script type="module" src="src/main.js?v=hidden-celesta-1"></script>
+  <script type="module" src="src/main.js?v=rain-1"></script>
 </body>
 </html>

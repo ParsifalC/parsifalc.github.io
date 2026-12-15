@@ -477,6 +477,16 @@ const DIAGRAMS = new Map([
   ['humor', { label: 'CREATIVE EXPRESSION', description: '创意内容概念示意：一个描述经过生成过程，形成文字、语音与分享卡片三种表达。', draw: humor }],
 ]);
 
+export function projectThumbnail(project) {
+  const diagram = DIAGRAMS.get(project.visual) ?? FALLBACK;
+  return element('svg', {
+    class: 'project-thumbnail',
+    viewBox: '0 0 500 270',
+    'aria-hidden': 'true',
+    focusable: 'false',
+  }, diagram.draw());
+}
+
 /** Render a self-contained, inert diagram selected only by an allowlisted visual key. */
 export function projectArt(project) {
   const visual = typeof project?.visual === 'string' ? project.visual : '';
@@ -498,10 +508,10 @@ export function projectArt(project) {
   }));
 
   return element('div', { class: 'project-art', 'data-visual': key }, [
-    element('span', { class: 'art-label', 'aria-hidden': 'true', style: 'font-size:8px' }, escapeHTML(diagram.label)),
+    element('span', { class: 'art-label', 'aria-hidden': 'true' }, escapeHTML(diagram.label)),
     graphic,
     element('button', { class: 'demo-button', type: 'button', 'data-action': 'demo', 'aria-pressed': 'false' }, escapeHTML('播放示意')),
-    element('div', { class: 'art-foot', style: 'font-size:8px;letter-spacing:.6px' }, [
+    element('div', { class: 'art-foot' }, [
       element('span', {}, escapeHTML('CONCEPT DIAGRAM')),
       element('span', {}, escapeHTML('示意 · 非实时数据')),
     ].join('')),

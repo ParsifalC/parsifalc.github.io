@@ -1,12 +1,13 @@
 import { constants } from 'node:fs';
-import { copyFile, lstat, mkdir, readdir, realpath, rm } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { archiveFiles } from './archives.mjs';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const BUILD_ENTRIES = Object.freeze([
   'index.html', 'music', 'src', 'vendor', 'assets', 'favicon.svg', 'site.webmanifest',
-  'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml', 'docs',
+  'CNAME', '.nojekyll', 'robots.txt', 'sitemap.xml', 'docs', 'archive',
 ]);
 const EXCLUDED_NAMES = new Set([
   'node_modules', 'test', 'tests', '__tests__', 'e2e', 'coverage',
@@ -88,6 +89,10 @@ export async function build() {
     included.push(entry);
   }
 
+  for (const [path, read] of await archiveFiles(isPublishablePath)) {
+    files.push({ path, read });
+  }
+
   // No command-line output override: cleanup is restricted to this project's dist.
   await rm(dist, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
@@ -96,11 +101,12 @@ export async function build() {
     assertInside(dist, destination);
     await mkdir(destination, { recursive: true });
   }
-  for (const { source, path } of files) {
+  for (const { source, path, read } of files) {
     const destination = join(dist, path);
     assertInside(dist, destination);
     await mkdir(dirname(destination), { recursive: true });
-    await copyFile(source, destination, constants.COPYFILE_EXCL);
+    if (read) await writeFile(destination, await read(), { flag: 'wx' });
+    else await copyFile(source, destination, constants.COPYFILE_EXCL);
   }
   console.log('Built ' + files.length + ' files into dist/.');
   console.log('Included: ' + included.join(', '));
