@@ -36,11 +36,12 @@ function clearPanel(replace=false){
   history.replaceState(null,'',location.pathname+location.search);route();
 }
 function setExploring(value){
+  hotspotLayout = null;
   explored=value;document.body.classList.toggle('exploring',value);
   $('#intro').inert=value;
   $('#crosshair').hidden=!value||failed;
   $('#touch-controls').hidden=!value||failed||!(coarsePointer.matches||innerWidth<=760);
-  $('#explore-hint').hidden=!value||failed;
+  $('#explore-hint').hidden=!value||failed||!!nearest;
   if (!value) {
     nearest = null;
     $('#focus-exhibit').hidden = true;
@@ -222,30 +223,40 @@ document.querySelectorAll('[data-move]').forEach(button=>{
 });
 
 const hotspots=new Map(featuredProjects.map(p=>{const b=document.createElement('button');b.className='hotspot';b.dataset.action='project';b.dataset.id=p.id;b.dataset.visible='false';b.setAttribute('aria-label','查看 '+p.title);b.innerHTML='<span class="hotspot-number">'+p.number+'</span><span>'+escape(p.id==='teacher'?'TEACHER':p.title.toUpperCase())+'</span><span class="hotspot-arrow" aria-hidden="true">↗</span>';$('#hotspots').appendChild(b);return[p.id,b];}));
-// Reserve space for the controls and give closer exhibits priority in perspective.
-function positionHotspots(exhibits, focusedId) {
+// Control bounds only change when the viewport or the focus prompt changes.
+let hotspotLayout = null;
+function measureHotspots(focused, traveling) {
   const occupied = [$('.mini-map'), $('#focus-exhibit'), $('#touch-controls'), $('#explore-hint')]
     .map(element => element.getBoundingClientRect())
     .filter(rect => rect.width);
   const availableTop = Math.max($('.site-header').offsetHeight, $('.world-status').getBoundingClientRect().bottom) + 10;
   const availableBottom = $('.experience-footer').getBoundingClientRect().top - 10;
-  const labels = exhibits.map(exhibit => {
-    const button = hotspots.get(exhibit.id);
-    return { exhibit, button, width: button.offsetWidth, height: button.offsetHeight };
-  });
-  labels.sort((a, b) => a.exhibit.distance - b.exhibit.distance);
-  for (const { exhibit, button, width, height } of labels) {
+  const sizes = new Map();
+  for (const [id, button] of hotspots) {
+    sizes.set(id, { button, width: button.offsetWidth, height: button.offsetHeight });
+  }
+  return { focused, traveling, occupied, availableTop, availableBottom, sizes, viewportWidth: innerWidth };
+}
+function positionHotspots(exhibits, layout) {
+  const { availableTop, availableBottom, viewportWidth, sizes, focused } = layout;
+  const occupied = layout.occupied.slice();
+  // Closer labels take precedence when two anchors overlap in perspective.
+  exhibits.sort((a, b) => a.distance - b.distance);
+  for (const exhibit of exhibits) {
+    const { button, width, height } = sizes.get(exhibit.id);
     const bottom = Math.round(exhibit.y);
     const top = bottom - height;
-    const left = Math.max(10, Math.min(innerWidth - width - 10, Math.round(exhibit.x - width / 2)));
+    const left = Math.max(10, Math.min(viewportWidth - width - 10, Math.round(exhibit.x - width / 2)));
     const right = left + width;
-    const fits = exhibit.visible && exhibit.id !== focusedId && top >= availableTop && bottom <= availableBottom &&
+    const fits = exhibit.visible && exhibit.id !== focused && top >= availableTop && bottom <= availableBottom &&
       exhibit.x >= left + 6 && exhibit.x <= right - 6;
     const visible = fits && !occupied.some(rect =>
       right + 10 > rect.left && left - 10 < rect.right && bottom + 12 > rect.top && top - 12 < rect.bottom
     );
-    button.dataset.visible = String(visible);
-    button.tabIndex = visible ? 0 : -1;
+    if (button.dataset.visible !== String(visible)) {
+      button.dataset.visible = String(visible);
+      button.tabIndex = visible ? 0 : -1;
+    }
     if (visible) {
       occupied.push({ left, top, right, bottom });
       button.style.setProperty('--anchor', Math.round(exhibit.x - left) + 'px');
@@ -254,25 +265,42 @@ function positionHotspots(exhibits, focusedId) {
     }
   }
 }
-function updateWorld(data){
-  canvas.dataset.frames=String(data.frames);canvas.dataset.x=data.x.toFixed(3);canvas.dataset.z=data.z.toFixed(3);
-  $('#coordinates').textContent='X '+data.x.toFixed(1).padStart(4,'0')+' · Z '+data.z.toFixed(1).padStart(4,'0');
-  const x=70+data.x*4.5,y=133-(23-data.z)*1.86;$('#mini-player').setAttribute('transform','translate('+x+' '+Math.max(12,Math.min(140,y))+') rotate('+(-data.yaw*180/Math.PI)+')');
-  if (!explored) return;
-  nearest = data.nearest;
-  const current = nearest ? getProject(nearest) : null;
-  const focused = current && !data.traveling;
+function updateFocus(focused, traveling) {
   $('#focus-exhibit').hidden = !focused;
-  $('#explore-hint').hidden = !!current || data.traveling;
+  $('#explore-hint').hidden = !!focused || traveling;
   if (focused) {
+    const current = getProject(focused);
     $('#focus-title').textContent = current.title;
     $('#focus-category').textContent = category(current.category)?.en + ' / ' + current.number;
     const label = current.id === 'teacher' ? 'TEACHER' : current.title.toUpperCase();
     $('#location-label').textContent = current.number + ' / ' + label;
   } else {
-    $('#location-label').textContent = data.traveling ? '→ / IN TRANSIT' : '01 / THE CONSTRUCT';
+    $('#location-label').textContent = traveling ? '→ / IN TRANSIT' : '01 / THE CONSTRUCT';
   }
-  positionHotspots(data.exhibits, focused ? current.id : null);
+}
+function updateExhibits(data) {
+  if (!explored) return;
+  nearest = data.nearest;
+  const focused = data.traveling ? null : nearest;
+  if (!hotspotLayout || hotspotLayout.focused !== focused || hotspotLayout.traveling !== data.traveling) {
+    updateFocus(focused, data.traveling);
+    hotspotLayout = measureHotspots(focused, data.traveling);
+  }
+  positionHotspots(data.exhibits, hotspotLayout);
+}
+function updateStatus(data) {
+  canvas.dataset.frames = String(data.frames);
+  const x = data.x.toFixed(3), z = data.z.toFixed(3);
+  if (canvas.dataset.x !== x) canvas.dataset.x = x;
+  if (canvas.dataset.z !== z) canvas.dataset.z = z;
+  if (!explored) return;
+  const coordinates = $('#coordinates');
+  const text = 'X ' + data.x.toFixed(1).padStart(4, '0') + ' · Z ' + data.z.toFixed(1).padStart(4, '0');
+  if (coordinates.textContent !== text) coordinates.textContent = text;
+  const mapX = 70 + data.x * 4.5, mapY = Math.max(12, Math.min(140, 133 - (23 - data.z) * 1.86));
+  const transform = 'translate(' + mapX + ' ' + mapY + ') rotate(' + (-data.yaw * 180 / Math.PI) + ')';
+  const marker = $('#mini-player');
+  if (marker.getAttribute('transform') !== transform) marker.setAttribute('transform', transform);
 }
 function fallback(error){
   if (failed) return;
@@ -295,14 +323,15 @@ route();
 async function boot(){
   if(new URLSearchParams(location.search).get('mode')==='lite'){fallback();return;}
   try {
-    const {createWorld} = await import('./world.js?v=rain-1');
+    const {createWorld} = await import('./world.js?v=rain-2');
     world = createWorld({
       canvas, projects: featuredProjects, quality: settings.quality, reducedMotion: reduced(),
       onReady() {
         canvas.dataset.ready = 'true';
         $('#load-status').textContent = '空间已就绪';
       },
-      onUpdate: updateWorld,
+      onUpdate: updateExhibits,
+      onStatus: updateStatus,
       onSelect(id) {
         if (id === 'archive') location.assign($('.nav-archive').href);
         else if (id === 'about' || id === 'index') navigate(id);
@@ -315,6 +344,9 @@ async function boot(){
   catch(error){fallback(error);}
 }
 boot();
-window.addEventListener('resize',()=>{$('#touch-controls').hidden=!explored||failed||!(coarsePointer.matches||innerWidth<=760);});
+window.addEventListener('resize', () => {
+  hotspotLayout = null;
+  $('#touch-controls').hidden = !explored || failed || !(coarsePointer.matches || innerWidth <= 760);
+});
 window.addEventListener('pagehide',()=>sound?.setHidden(true));
 window.addEventListener('pageshow',()=>sound?.setHidden(document.hidden));

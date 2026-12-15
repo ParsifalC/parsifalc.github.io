@@ -6,7 +6,7 @@ const POSITIONS = [[-6.5, 4], [6.5, 4], [-6.5, -10], [6.5, -10], [-6.5, -24], [6
 const clamp = THREE.MathUtils.clamp;
 const smooth = t => t * t * (3 - 2 * t);
 
-export function createWorld({ canvas, projects, quality = 'balanced', reducedMotion = false, onReady, onUpdate, onSelect, onError }) {
+export function createWorld({ canvas, projects, quality = 'balanced', reducedMotion = false, onReady, onUpdate, onStatus, onSelect, onError }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setClearColor(0x080e0b);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -30,7 +30,7 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
   const cleanups = [];
   const disposableTextures = [];
   let entrance = 1;
-  let frameId, lastRender = 0, lastUpdate = 0, frames = 0, lost = false;
+  let frameId, nextRender = 0, lastFrameReport = 0, frames = 0, lost = false;
 
   function listen(target, type, fn, options) { target.addEventListener(type, fn, options); cleanups.push(() => target.removeEventListener(type, fn, options)); }
   function random(seed) { let x = seed; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
@@ -75,8 +75,29 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
   };
   const cubeGeometry = new THREE.BoxGeometry(1,1,1);
   const planeGeometry = new THREE.PlaneGeometry();
+  function boxBatch(parent, material, transforms) {
+    const batch = new THREE.InstancedMesh(cubeGeometry, material, transforms.length);
+    transforms.forEach((transform, index) => batch.setMatrixAt(index, transform));
+    parent.add(batch);
+    cleanups.push(() => batch.dispose());
+  }
+  // Group only the opaque architecture by material, preserving the draw
+  // order of transparent lights and the separate picking meshes.
+  const fixedBoxes = new Map();
+  function fixedBox(w, h, d, x, y, z, material = mats.stone) {
+    if (!fixedBoxes.has(material)) fixedBoxes.set(material, []);
+    fixedBoxes.get(material).push(new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+  }
   function box(w,h,d,x,y,z,material=mats.stone,parent=scene){const mesh=new THREE.Mesh(cubeGeometry,material);mesh.scale.set(w,h,d);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
-  function line(points, color = 0x80bd85, opacity = .5, parent = scene){const geo=new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(...p)));const m=new THREE.LineBasicMaterial({color,transparent:true,opacity});const l=new THREE.Line(geo,m);parent.add(l);return l;}
+  const lineMaterials = new Map();
+  function line(points, color, opacity, parent = scene) {
+    const key = color + '/' + opacity;
+    if (!lineMaterials.has(key)) {
+      lineMaterials.set(key, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+    }
+    const geometry = new THREE.BufferGeometry().setFromPoints(points.map(p => new THREE.Vector3(...p)));
+    parent.add(new THREE.Line(geometry, lineMaterials.get(key)));
+  }
   function glow(x, y, z, width, height, opacity, color = 0x66ffa9, parent = scene, map = glowTexture) {
     const material = new THREE.MeshBasicMaterial({
       map, color, opacity, transparent: true, depthWrite: false, forceSinglePass: true,
@@ -179,26 +200,28 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
   cleanups.push(reflection.dispose);
   for(let z=-56;z<=30;z+=3){line([[-17,.015,z],[17,.015,z]],0x070f10,.4);}
   for(let x=-15;x<=15;x+=3){line([[x,.015,-56],[x,.015,30]],0x070f10,.4);}
-  box(1,17,91,-16.5,8,-13);box(1,17,91,16.5,8,-13);box(34,17,1,0,8,-55);
-  box(34,.5,91,0,16.5,-13,mats.dark);
+  fixedBox(1, 17, 91, -16.5, 8, -13);
+  fixedBox(1, 17, 91, 16.5, 8, -13);
+  fixedBox(34, 17, 1, 0, 8, -55);
+  fixedBox(34, .5, 91, 0, 16.5, -13, mats.dark);
   for(let z=16;z>=-44;z-=12){
     for(const side of [-1,1]){
-      box(1.5,15,1.9,side*10.7,7.5,z);
-      box(2.0,.28,2.4,side*10.7,.15,z,mats.dark);
-      box(1.58,.08,1.98,side*10.7,.35,z,mats.dimGreen);
-      box(.055,1.3,.09,side*9.91,.9,z+.96,mats.green);
+      fixedBox(1.5, 15, 1.9, side * 10.7, 7.5, z);
+      fixedBox(2, .28, 2.4, side * 10.7, .15, z, mats.dark);
+      fixedBox(1.58, .08, 1.98, side * 10.7, .35, z, mats.dimGreen);
+      fixedBox(.055, 1.3, .09, side * 9.91, .9, z + .96, mats.green);
       glow(side * 10.3, .55, z + 1.04, 2.1, 6.8, .28, 0xd9f8de);
-      box(2.4,13,2.6,side*15,6.5,z+1,mats.dark);
+      fixedBox(2.4, 13, 2.6, side * 15, 6.5, z + 1, mats.dark);
     }
-    box(22,1,1.7,0,14.6,z,mats.stone);
-    box(4.8, .04, .27, 0, 14.02, z + .55, mats.white);
+    fixedBox(22, 1, 1.7, 0, 14.6, z, mats.stone);
+    fixedBox(4.8, .04, .27, 0, 14.02, z + .55, mats.white);
     glow(0, 14, z + .9, 12, 2.1, .36, 0xa7e9ff);
     glow(0, 13.6, z + 1, 12, 13, .04, 0xa8deff);
   }
   for(const side of [-1,1]){
-    box(.028, .016, 68, side * 2.45, .016, -10, mats.green);
-    box(.018,.02,68,side*2.64,.026,-10,mats.dimGreen);
-    for(let z=15;z>-40;z-=6){box(.12,.018,.5,side*2.8,.02,z,mats.dimGreen);}
+    fixedBox(.028, .016, 68, side * 2.45, .016, -10, mats.green);
+    fixedBox(.018, .02, 68, side * 2.64, .026, -10, mats.dimGreen);
+    for (let z = 15; z > -40; z -= 6) fixedBox(.12, .018, .5, side * 2.8, .02, z, mats.dimGreen);
   }
   for(let z=10;z>=-32;z-=14){line([[-8,.03,z],[-2.5,.03,z]],0x88bd88,.4);line([[2.5,.03,z],[8,.03,z]],0x88bd88,.4);}
 
@@ -294,7 +317,7 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
       glow(side * 7.6, 14, z - .3, 6, 6, .13, 0xbdeeff);
       glow(side * 7.6, 14, z - .3, 3, .32, .65, glint);
       glow(side * 10, .8, z + 1, 2.6, 8, .15, 0x63dacf);
-      box(.024, .025, 3.8, side * 2.46, .035, z + 2.8, mats.white);
+      fixedBox(.024, .025, 3.8, side * 2.46, .035, z + 2.8, mats.white);
       const rail = glow(side * 2.46, .04, z + 2.8, .35, 7.5, .38, 0x7fffcf);
       rail.rotation.x = -Math.PI / 2;
       animated.push(() => {
@@ -418,11 +441,27 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
       for(let i=0;i<5;i++){const page=box(1.55,.035,1.1,0,-.6+i*.25,0,new THREE.MeshStandardMaterial({color:i===4?0x81a97a:0x456548,roughness:.4,metalness:.2}),art);page.rotation.y=i*.12-.2;for(let j=0;j<3;j++){const l=box(.7-j*.12,.012,.015,-.2,.024,-.22+j*.16,mats.green,page);l.scale.set(.7-j*.12,.18,.02);}}
       const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.18),bright);spark.position.y=.9;art.add(spark);animated.push(t=>{spark.rotation.y=t*.8;spark.position.y=.9+Math.sin(t)*.1;art.rotation.y=Math.sin(t*.25)*.12;});
     } else if(type==='fleet'){
-      for(let i=0;i<3;i++){box(.47,1.5,.55,(i-1)*.66,-.05,0,mats.dark,art);for(let j=0;j<7;j++){box(.35,.02,.02,(i-1)*.66,-.62+j*.19,.29,mats.dimGreen,art);const led=box(.045,.025,.015,(i-1)*.66+.14,-.6+j*.19,.302,bright,art);animated.push(t=>{led.visible=Math.sin(t*.7+i*2+j)>.05;});}line([[(i-1)*.66,-.8,.4],[(i-1)*.66,-.8,.8],[0,-.8,.8]],0x92cf92,.7,art);}
+      const slots = [];
+      for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * .66;
+        box(.47, 1.5, .55, x, -.05, 0, mats.dark, art);
+        for (let j = 0; j < 7; j++) {
+          slots.push(new THREE.Matrix4().makeScale(.35, .02, .02).setPosition(x, -.62 + j * .19, .29));
+          const led = box(.045, .025, .015, x + .14, -.6 + j * .19, .302, bright, art);
+          animated.push(t => { led.visible = Math.sin(t * .7 + i * 2 + j) > .05; });
+        }
+        line([[x, -.8, .4], [x, -.8, .8], [0, -.8, .8]], 0x92cf92, .7, art);
+      }
+      boxBatch(art, mats.dimGreen, slots);
     } else {
       const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.014,6,80),bright);ring.rotation.x=Math.PI/2;art.add(ring);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const n=new THREE.Mesh(new THREE.IcosahedronGeometry(.18,0),bright);n.position.set(Math.cos(a)*.9,0,Math.sin(a)*.9);art.add(n);line([[0,.45,0],[n.position.x,0,n.position.z]],0x8acb8b,.4,art);}const core=new THREE.Mesh(new THREE.OctahedronGeometry(.25),wireMat);core.position.y=.45;art.add(core);animated.push(t=>{art.rotation.y=t*.14;core.rotation.y=-t*.6;});
     }
-    const plate=new THREE.Mesh(new THREE.RingGeometry(.8,1.3,64),new THREE.MeshBasicMaterial({color:0x87cd7d,transparent:true,opacity:.12,side:THREE.DoubleSide}));plate.rotation.x=-Math.PI/2;plate.position.y=1.06;group.add(plate);
+    const plate = new THREE.Mesh(new THREE.RingGeometry(.8, 1.3, 64), new THREE.MeshBasicMaterial({
+      color: 0x87cd7d, transparent: true, opacity: .12, side: THREE.DoubleSide, forceSinglePass: true
+    }));
+    plate.rotation.x = -Math.PI / 2;
+    plate.position.y = 1.06;
+    group.add(plate);
     glow(0, 1.11, 0, 3.6, 3.6, .52, 0x76ffb7, group).rotation.x = -Math.PI / 2;
     glow(0, 1.2, 0, 3.8, 2.6, .26, 0x75ffd3, group);
   }
@@ -445,10 +484,10 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     scene.add(group);
-    box(3.3, .22, 3.1, 0, .11, 0, mats.dark, group);
-    box(2.9, .84, 2.7, 0, .64, 0, mats.plinth, group);
-    box(3, .025, 2.8, 0, 1.075, 0, mats.dimGreen, group);
-    box(2.9, .035, .025, 0, .18, 1.57, mats.green, group);
+    fixedBox(3.3, .22, 3.1, x, .11, z, mats.dark);
+    fixedBox(2.9, .84, 2.7, x, .64, z, mats.plinth);
+    fixedBox(3, .025, 2.8, x, 1.075, z, mats.dimGreen);
+    fixedBox(2.9, .035, .025, x, .18, z + 1.57, mats.green);
     const glass = new THREE.Mesh(glassGeometry, mats.glass);
     const edges = new THREE.LineSegments(edgeGeometry, mats.wire);
     glass.position.y = edges.position.y = 2.5;
@@ -482,6 +521,9 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
       base.material.opacity = .47 + .46 * pulse;
     });
   });
+
+  for (const [material, transforms] of fixedBoxes) boxBatch(scene, material, transforms);
+  fixedBoxes.clear();
 
   // Two batches for the finer rain in the light and the larger out-of-focus motes.
   const rand = random(773);
@@ -518,9 +560,9 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
 
   // Shift the vanishing point away from the title. Projecting via the camera
   // keeps hit testing and exhibit anchors aligned during the entrance transition.
+  let width, height;
   function frameView() {
-    const w = canvas.clientWidth || innerWidth;
-    const h = canvas.clientHeight || innerHeight;
+    const w = width, h = height;
     const portrait = w <= h;
     const normalFov = clamp(42 * h / w, portrait || w <= 760 ? 66 : 54, 92);
     const focalWidth = portrait ? 1.2 : .56;
@@ -534,12 +576,15 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
   }
   const view = new THREE.Matrix4();
   const lastView = new THREE.Matrix4();
+  const projected = new THREE.Vector3();
+  let wasTraveling = false;
   let lastReflection = 0;
   function draw(force = false) {
     camera.updateMatrixWorld();
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const moved = view.elements.some((value, i) => Math.abs(value - lastView.elements[i]) > 1e-7);
-    if (!force && !moved && state.reducedMotion) return;
+    const travelChanged = wasTraveling !== !!state.traveling;
+    if (!force && !moved && !travelChanged && state.reducedMotion) return;
     frameLogo(state.reducedMotion ? 0 : time);
     // Keep the reflection aligned while moving. A fixed view can reuse a frame.
     if (force || moved || state.quality === 'high' || time - lastReflection >= 1 / 30) {
@@ -549,12 +594,22 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
     renderer.render(scene, camera);
     lastView.copy(view);
     frames++;
+    // Labels follow the camera exactly. The readout and map update at their
+    // own cadence and always show the final position on arrival.
+    if (force || moved || travelChanged) projectState();
+    if (force || travelChanged || state.reducedMotion || time - lastFrameReport >= .07) {
+      onStatus?.(getState());
+      lastFrameReport = time;
+    }
+    wasTraveling = !!state.traveling;
   }
   function resize() {
+    width = canvas.clientWidth || innerWidth;
+    height = canvas.clientHeight || innerHeight;
     frameView();
     const max = state.quality === 'high' ? 1.75 : state.quality === 'low' ? 1 : 1.35;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, max));
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    renderer.setSize(width, height, false);
     reflection.resize(state.quality);
     droplets.geometry.setDrawRange(0, state.quality === 'low' ? 500 : Infinity);
     dust.visible = state.quality !== 'low';
@@ -574,13 +629,31 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
   function start() {
     if (state.exploring) return;
     // Leave room for the first pair of cabinets on narrow screens.
-    const startZ = canvas.clientWidth < canvas.clientHeight ? 22 : 17;
+    const startZ = width < height ? 22 : 17;
     travel(new THREE.Vector3(0, 3.1, startZ), new THREE.Vector3(0, 3, -13), 1.5);
   }
-  function projectState(){
-    const visible=exhibits.map(e=>{const projected=e.anchor.clone().project(camera);const distance=camera.position.distanceTo(e.anchor);return{id:e.id,x:(projected.x*.5+.5)*canvas.clientWidth,y:(-.5*projected.y+.5)*canvas.clientHeight,distance,visible:projected.z<1&&projected.z>-1&&Math.abs(projected.x)<.94&&Math.abs(projected.y)<.84&&distance<43};});
-    let nearest=null,best=Infinity;exhibits.forEach(e=>{const distance=camera.position.distanceTo(e.anchor);const p=e.anchor.clone().project(camera);if(distance<12&&Math.abs(p.x)<.75&&p.z<1&&distance<best){nearest=e.id;best=distance;}});
-    onUpdate?.({x:camera.position.x,z:camera.position.z,yaw:state.yaw,nearest,exhibits:visible,traveling:!!state.traveling,exploring:state.exploring,frames});
+  function getState() {
+    return { x: camera.position.x, z: camera.position.z, yaw: state.yaw, exploring: state.exploring, frames };
+  }
+  function projectState() {
+    if (!onUpdate) return;
+    let nearest = null, best = 12;
+    const labels = [];
+    if (state.exploring) {
+      for (const { id, anchor } of exhibits) {
+        const p = projected.copy(anchor).project(camera);
+        const distance = camera.position.distanceTo(anchor);
+        if (distance < best && Math.abs(p.x) < .75 && p.z < 1) {
+          nearest = id;
+          best = distance;
+        }
+        labels.push({
+          id, distance, x: (p.x * .5 + .5) * width, y: (.5 - p.y * .5) * height,
+          visible: p.z < 1 && p.z > -1 && Math.abs(p.x) < .94 && Math.abs(p.y) < .84 && distance < 43
+        });
+      }
+    }
+    onUpdate({ ...getState(), nearest, exhibits: labels, traveling: !!state.traveling });
   }
   function hitAt(event) {
     const r = canvas.getBoundingClientRect();
@@ -638,13 +711,15 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
       frameView();
     }
     camera.rotation.set(state.pitch,state.yaw,0,'YXZ');
-    const rate=state.quality==='low'?30:60;if(now-lastRender<1000/rate-1)return;lastRender=now;
+    const interval = 1000 / (state.quality === 'low' ? 30 : 60);
+    if (now < nextRender - 1) return;
+    // Carry fractional time across refreshes on 90/144 Hz displays.
+    nextRender = (now - nextRender >= interval ? now : nextRender) + interval;
     if (!state.reducedMotion) {
       codeMaterial.uniforms.uTime.value = time;
       animated.forEach(fn => fn(time));
     }
     draw();
-    if(now-lastUpdate>70){projectState();lastUpdate=now;}
   }
   camera.rotation.set(state.pitch, state.yaw, 0, 'YXZ');
   resize();frameId=requestAnimationFrame(animate);onReady?.();
@@ -674,9 +749,7 @@ export function createWorld({ canvas, projects, quality = 'balanced', reducedMot
         keys.add(direction);
       } else keys.delete(direction);
     },
-    getState() {
-      return {x: camera.position.x, z: camera.position.z, yaw: state.yaw, exploring: state.exploring, frames};
-    },
+    getState,
     dispose() {
       state.disposed = true;
       cancelAnimationFrame(frameId);
