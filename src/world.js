@@ -162,7 +162,7 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
       ctx.fillRect(-1, -1, 2, 2);
       ctx.restore();
     }
-    pool(0, -41, 7, 28, '#70ffbf');
+    pool(0, -41, 7, 28, '#62bc9a');
     pool(0, -26, 2.2, 48, '#44997a');
     for (let z = 16; z >= -44; z -= 12) {
       pool(0, z, 5, 7, '#33383a');
@@ -327,91 +327,163 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
     }
   }
 
-  // Keep the moon's M, W and Z cutouts clear through the projected light.
-  const moonRadius = .37;
-  const mark = texture((ctx, width, height) => {
-    ctx.drawImage(brand, 0, 0, width, height);
-    ctx.globalCompositeOperation = 'source-atop';
-    const rand = random(1225);
-    for (let i = 0; i < 380; i++) {
-      ctx.fillStyle = 'rgba(0,32,38,' + .3 * rand() + ')';
-      ctx.fillRect(rand() * width, 0, 1 + rand() * 2, height * rand());
-    }
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = 'rgba(219,255,246,' + rand() * .48 + ')';
-      ctx.fillRect(rand() * width, rand() * height, 1 + rand() * 2.5, rand() * height * .47);
-    }
-    ctx.fillStyle = 'rgba(2,22,24,.26)';
-    for (let y = 0; y < height; y += 8) ctx.fillRect(0, y, width, 1.5);
-    // Let the light from the hall show through the centre of the projection.
-    const radius = width * moonRadius;
-    const rim = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, radius);
-    rim.addColorStop(0, 'rgba(0,0,0,.46)');
-    rim.addColorStop(.89, 'rgba(0,0,0,.58)');
-    rim.addColorStop(1, 'black');
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.fillStyle = rim;
-    ctx.fillRect(0, 0, width, height);
-    ctx.beginPath();
-    ctx.arc(width / 2, height / 2, radius, 0, Math.PI * 2);
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.strokeStyle = '#dcfffa';
-    ctx.lineWidth = 12;
-    ctx.stroke();
-    ctx.globalCompositeOperation = 'destination-over';
-    ctx.fillStyle = 'rgba(3,21,26,.4)';
-    ctx.fill();
-  }, 1024);
+  // Form the moon monogram out of rain streaks and droplets at the end of the hall.
   const gateZ = -45.5;
-  const markSize = 12;
-  const logo = new THREE.Group();
-  logo.position.z = gateZ;
-  scene.add(logo);
-  const emblem = new THREE.Mesh(planeGeometry, new THREE.MeshBasicMaterial({
-    map: mark, color: 0xc7fff2, transparent: true, depthWrite: false, fog: false, toneMapped: false
+  const rainCenter = 6.74;
+  const rainCurtain = new THREE.Group();
+  rainCurtain.position.z = gateZ;
+  scene.add(rainCurtain);
+
+  function rainLamp(x, y, z, w, h, opacity, color = 0x96ffdb, map = glowTexture) {
+    const mesh = glow(x, y, z, w, h, opacity, color, rainCurtain, map);
+    mesh.renderOrder = 3;
+    return mesh;
+  }
+
+  const rainDice = random(559);
+  const maskCanvas = document.createElement('canvas');
+  maskCanvas.width = maskCanvas.height = 768;
+  const maskCtx = maskCanvas.getContext('2d');
+  maskCtx.drawImage(brand, 0, 0, 768, 768);
+  const maskData = maskCtx.getImageData(0, 0, 768, 768).data;
+  function maskContains(x, y) {
+    const px = Math.floor((x / 12.4 + .5) * 768);
+    const py = Math.floor((.5 - y / 12.4) * 768);
+    return px > 0 && px < 767 && py > 0 && py < 767 && maskData[(px + py * 768) * 4 + 3] > 130;
+  }
+
+  const rainVertices = [];
+  const rainColors = [];
+  const rainIndices = [];
+  const sparkPositions = [];
+  const rainColor = new THREE.Color();
+  const rainMint = new THREE.Color(0x5cfeb7);
+  const rainIce = new THREE.Color(0xc3f8ef);
+  function pushStreak(x, y, z, halfWidth, length, color, intensity, fade) {
+    const base = rainVertices.length / 3;
+    rainVertices.push(
+      x - halfWidth, y, z,
+      x + halfWidth, y, z,
+      x + halfWidth, y + length, z,
+      x - halfWidth, y + length, z
+    );
+    rainColor.set(color).multiplyScalar(intensity);
+    const r = rainColor.r, g = rainColor.g, b = rainColor.b;
+    rainColors.push(r, g, b, r, g, b, r * fade, g * fade, b * fade, r * fade, g * fade, b * fade);
+    rainIndices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+
+  for (let col = 0; col < 245; col++) {
+    const x = col * .0512 - 6.28;
+    const z = (rainDice() - .5) * .48;
+    const intensity = .44 + Math.pow(rainDice(), 2) * .98;
+    const hue = rainMint.clone().lerp(rainIce, rainDice());
+    let top = 0, bottom = 0;
+    for (let y = -5.1; y <= 5.1; y += .069) {
+      const r = rainDice(), f = rainDice();
+      if (!maskContains(x, y) || !maskContains(x - .048, y - .067) || !maskContains(x + .048, y + .093)) continue;
+      if (!bottom) bottom = y;
+      top = y;
+      if (f < .285) continue;
+      const rim = !maskContains(x, y - .14) || !maskContains(x, y + .14) || !maskContains(x + .1, y) || !maskContains(x - .1, y);
+      const lat = .55 + .18 * Math.sin(x * 2.1) + .18 * Math.sin(y);
+      pushStreak(
+        x + (rainDice() - .5) * .027,
+        y + rainCenter,
+        z + .09 * rainDice(),
+        .01 + rainDice() * .009,
+        .046 + .095 * r,
+        hue,
+        (.08 + r * .85) * intensity * lat * (rim ? 2.35 : .88),
+        f * .96
+      );
+      if (r > .91) pushStreak(x, y + rainCenter, z, .006, .17 + rainDice() * .34, hue, .14 * intensity, 0);
+      if (f > .972) sparkPositions.push(x, y + rainCenter, z + .03);
+    }
+    if (!bottom) continue;
+    const extra = Math.pow(rainDice(), 2) * 2.65;
+    pushStreak(x, top + .12 + rainCenter, z, .007, extra, hue, intensity * .2, 0);
+    pushStreak(x, bottom + rainCenter, z, .009, -extra * .86, hue, intensity * .21, 0);
+    pushStreak(x, rainCenter - 6.5, z, .005, 13, hue, intensity * .046, .2);
+    if (rainDice() > .58) sparkPositions.push(x, bottom + rainCenter - extra * .85, z + .04);
+    if (rainDice() > .72) sparkPositions.push(x, top + rainCenter + extra - .1, z + .04);
+  }
+  for (let i = 0; i < 1250; i++) {
+    const x = (rainDice() - .5) * 13.2;
+    const y = .45 + rainDice() * 12.7;
+    const z = rainDice() * 3.3 - 1.8;
+    pushStreak(x, y, z, .008, .1 + rainDice() * .62, 0xaaffde, rainDice() ** 5 * .32, 0);
+  }
+
+  const rainGeometry = new THREE.BufferGeometry();
+  rainGeometry.setAttribute('position', new THREE.Float32BufferAttribute(rainVertices, 3));
+  rainGeometry.setAttribute('color', new THREE.Float32BufferAttribute(rainColors, 3));
+  rainGeometry.setIndex(rainIndices);
+  const rainMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false
+  });
+  rainMaterial.onBeforeCompile = shader => {
+    shader.uniforms.uTime = codeMaterial.uniforms.uTime;
+    shader.vertexShader = 'uniform float uTime;\nvarying float vRainPulse;\n' + shader.vertexShader.replace('#include <begin_vertex>', [
+      '#include <begin_vertex>',
+      'float colPhase = fract(sin(floor(position.x * 18.0) * 91.7) * 43758.5453);',
+      'float speed = 1.65 + colPhase * 1.45;',
+      'float wave = sin(position.y * 0.95 + uTime * speed + colPhase * 6.28318);',
+      'float wave0 = sin(position.y * 0.95 + colPhase * 6.28318);',
+      'vRainPulse = 1.0 + 0.16 * (wave - wave0);'
+    ].join('\n'));
+    shader.fragmentShader = 'varying float vRainPulse;\n' + shader.fragmentShader.replace('#include <color_fragment>', [
+      '#include <color_fragment>',
+      'diffuseColor.rgb *= vRainPulse;'
+    ].join('\n'));
+  };
+  rainCurtain.add(new THREE.Mesh(rainGeometry, rainMaterial));
+
+  const sparksGeometry = new THREE.BufferGeometry();
+  sparksGeometry.setAttribute('position', new THREE.Float32BufferAttribute(sparkPositions, 3));
+  const sparkCore = new THREE.Points(sparksGeometry, new THREE.PointsMaterial({
+    size: .11, map: glowTexture, opacity: .97, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0xdbfff3, toneMapped: false, fog: false
   }));
-  emblem.scale.set(markSize, markSize, 1);
-  emblem.renderOrder = 4;
-  logo.add(emblem);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(markSize * moonRadius, 48), mats.hit);
+  const sparkHalo = new THREE.Points(sparksGeometry, new THREE.PointsMaterial({
+    size: .29, map: glowTexture, opacity: .4, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, color: 0x60ffd5, toneMapped: false, fog: false
+  }));
+  rainCurtain.add(sparkCore, sparkHalo);
+
+  const rainHalo = rainLamp(0, rainCenter, -1, 20, 22, .14, 0x68ffbd);
+  rainLamp(0, 7, -1, 13, 19, .085, 0xc8fff0, shaft);
+  rainLamp(0, 12.79, 0, 13, 1.22, .46, 0xc7fadf);
+  rainLamp(0, 13.06, 0, 10, .073, .9, 0xc6ffee);
+  const rainMist = rainLamp(0, 1.2, 2, 25, 5, .6, 0xffffff, haze);
+  const rainPool = rainLamp(0, .17, 1.5, 18, 1.32, .77, 0x42ffb3);
+  rainLamp(0, .2, 1.65, 17, .18, .8, 0xb0ffed);
+  rainLamp(0, .64, .22, 17, 6, .22, 0x75ffd2);
+  for (let i = 0; i < 44; i++) {
+    const x = (rainDice() - .5) * 12.3;
+    rainLamp(x, .17, rainDice() * 1.4, .14 + 1.2 * rainDice(), .15, .46, 0x8bffcb);
+    if (i < 22) rainLamp(x, .5, .1, .18 + rainDice() * .54, 1.4 + 3 * rainDice(), .065 + rainDice() * .125, 0x85ffdb);
+  }
+
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(4.7, 48), mats.hit);
+  disc.position.y = rainCenter;
   disc.userData.id = 'about';
-  logo.add(disc);
-  const stroke = box(markSize, markSize * .24, .1, 0, 0, 0, mats.hit, logo);
+  rainCurtain.add(disc);
+  const stroke = box(11.6, 2.2, .4, 0, rainCenter, 0, mats.hit, rainCurtain);
   stroke.userData.id = 'about';
   targets.push(disc, stroke);
-  const halo = glow(0, -.85, 0, 40, 38, .35, mint, logo);
-  glow(1, 3.1, -.1, 14, 11, .25, 0xafffda, logo);
-  glow(-1, -3.1, -.1, 14, 9, .34, mint, logo);
-  for (const side of [-1, 1]) {
-    glow(side * markSize * .39, -side * markSize * .1, .04, 5, .44, .36, glint, logo).renderOrder = 5;
-  }
-  glow(0, .24, gateZ + .42, 11, 1.8, .56, mint);
-  const mist = glow(0, 1.9, gateZ + 1, 40, 10, .86, 0xffffff, scene, haze);
-  mist.renderOrder = 5;
+
   glow(0, 1.15, -13, 27, 4, .52, 0xffffff, scene, haze);
   glow(0, .24, 0, 23, 2, .17, 0xffffff, scene, haze);
-  const footLight = glow(0, .18, gateZ + .7, 30, 1.35, .6, mint);
-  const footLine = glow(0, .18, gateZ + .7, 21, .3, .75, glint);
-  const footGlow = glow(0, 1.2, gateZ + .7, 26, 7, .19, mint);
-  glow(0, .04, -19, 5, 75, .27, mint).rotation.x = -Math.PI / 2;
-  glow(0, .04, -31, 14, 44, .34, mint).rotation.x = -Math.PI / 2;
-  // Resolve the distant beacon into a smaller signed mark past the last cases.
-  // This depends on the viewpoint even when time-based animation is disabled.
-  const signature = sign('PARSIFAL', 'THE CONSTRUCT / INDEPENDENT EXPLORATIONS', 0, 1.85, gateZ, 4.7, 'about');
   function frameLogo(t) {
-    const distance = Math.hypot(camera.position.x, camera.position.z - gateZ);
-    const far = THREE.MathUtils.smoothstep(distance, 6.5, 34);
     const breath = Math.sin(t * .82);
-    logo.scale.setScalar(.22 + .78 * far);
-    logo.position.y = 3.7 + 3.25 * far + .1 * breath;
-    emblem.material.opacity = .94 - .1 * far;
-    halo.material.opacity = .2 + .1 * far + .025 * breath + .12 * sweep(gateZ);
-    signature.material.opacity = 1 - THREE.MathUtils.smoothstep(distance, 9, 22);
-    mist.material.opacity = .17 + .69 * far;
-    footLight.material.opacity = .24 + .36 * far;
-    footLine.material.opacity = .32 + .43 * far;
-    footGlow.material.opacity = .04 + .15 * far;
-    mist.position.x = 1.4 * Math.sin(t * .14);
+    const pulse = sweep(gateZ);
+    rainMist.position.x = 1.2 * Math.sin(t * .14);
+    rainHalo.material.opacity = .14 + .02 * breath + .09 * pulse;
+    rainPool.material.opacity = .77 + .05 * breath + .12 * pulse;
+    sparkCore.material.opacity = .97 - .04 * (1 - Math.cos(t * 1.5));
+    sparkHalo.material.opacity = .4 + .04 * Math.sin(t * 1.1);
   }
   const strip = new THREE.MeshBasicMaterial({color: mint, transparent: true, opacity: .56, fog: false, toneMapped: false});
   for (const side of [-1, 1]) {

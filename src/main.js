@@ -57,6 +57,7 @@ function setExploring(value){
   $('#touch-controls').hidden=!value||failed||!(coarsePointer.matches||innerWidth<=760);
   $('#explore-hint').hidden=!value||failed||!!nearest;
   if (!value) {
+    releaseAllTouchMoves();
     nearest = null;
     $('#focus-exhibit').hidden = true;
     $('#location-label').textContent = '00 / ARRIVAL';
@@ -207,6 +208,7 @@ function route(){
   if(!hash){if(panel.open)panel.close();world?.setPaused(false);document.body.classList.remove('panel-open');if(lastFocus instanceof HTMLElement&&lastFocus.isConnected){lastFocus.focus({preventScroll:true});lastFocus=null;}syncSound();return;}
   if(hash==='map')renderMap();else if(hash==='index')renderIndex();else if(hash==='about')renderAbout();else if(hash==='contact')renderAbout(true);else if(hash==='settings')renderSettings();else if(hash.startsWith('project/')&&getProject(hash.slice(8)))renderProject(getProject(hash.slice(8)));else{renderIndex();announce('未找到这个展项，已打开作品索引。');}
   if(!panel.open){lastFocus=lastFocus||document.activeElement;panel.showModal();}
+  releaseAllTouchMoves();
   document.body.classList.add('panel-open');world?.setPaused(true);content.scrollTop=0;$('#panel-title')?.focus({preventScroll:true});syncSound();
 }
 window.addEventListener('popstate',route);window.addEventListener('hashchange',route);
@@ -262,9 +264,50 @@ window.addEventListener('keydown',event=>{
   if(event.code==='KeyM'){event.preventDefault();navigate('map');}if(event.code==='KeyI'){event.preventDefault();navigate('index');}if(event.code==='KeyE'&&explored&&nearest){event.preventDefault();navigate('project/'+nearest);}
 });
 $('#focus-exhibit').addEventListener('click',()=>{if(nearest)navigate('project/'+nearest);});
-document.querySelectorAll('[data-move]').forEach(button=>{
-  button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);world?.move(button.dataset.move,true);});
-  const stop=()=>world?.move(button.dataset.move,false);button.addEventListener('pointerup',stop);button.addEventListener('pointercancel',stop);button.addEventListener('lostpointercapture',stop);
+const touchControls = $('#touch-controls');
+const activeMovePointers = new Map();
+function blockTouchMenu(event) {
+  event.preventDefault();
+}
+touchControls.addEventListener('contextmenu', blockTouchMenu);
+touchControls.addEventListener('selectstart', blockTouchMenu);
+touchControls.addEventListener('dragstart', blockTouchMenu);
+touchControls.addEventListener('touchstart', blockTouchMenu, { passive: false });
+
+function releaseTouchMove(button, pointerId) {
+  const pointers = activeMovePointers.get(button);
+  if (!pointers || !pointers.delete(pointerId)) return;
+  if (pointers.size > 0) return;
+  button.classList.remove('is-pressed');
+  world?.move(button.dataset.move, false);
+}
+function releaseAllTouchMoves() {
+  for (const [button, pointers] of activeMovePointers) {
+    if (pointers.size === 0) continue;
+    pointers.clear();
+    button.classList.remove('is-pressed');
+    world?.move(button.dataset.move, false);
+  }
+}
+touchControls.querySelectorAll('[data-move]').forEach(button => {
+  const pointers = new Set();
+  activeMovePointers.set(button, pointers);
+  button.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    pointers.add(event.pointerId);
+    button.classList.add('is-pressed');
+    try { button.setPointerCapture?.(event.pointerId); } catch {}
+    world?.move(button.dataset.move, true);
+  });
+  const stop = event => releaseTouchMove(button, event.pointerId);
+  button.addEventListener('pointerup', stop);
+  button.addEventListener('pointercancel', stop);
+  button.addEventListener('lostpointercapture', stop);
+});
+window.addEventListener('blur', releaseAllTouchMoves);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseAllTouchMoves();
 });
 
 const hotspots=new Map(featuredProjects.map(p=>{const b=document.createElement('button');b.className='hotspot';b.dataset.action='project';b.dataset.id=p.id;b.dataset.visible='false';b.setAttribute('aria-label','查看 '+p.title);b.innerHTML='<span class="hotspot-number">'+p.number+'</span><span>'+escape(p.id==='teacher'?'TEACHER':p.title.toUpperCase())+'</span><span class="hotspot-arrow" aria-hidden="true">↗</span>';$('#hotspots').appendChild(b);return[p.id,b];}));
@@ -410,7 +453,9 @@ initSound(sceneReady);
 route();
 window.addEventListener('resize', () => {
   hotspotLayout = null;
-  $('#touch-controls').hidden = !explored || failed || !(coarsePointer.matches || innerWidth <= 760);
+  const hidden = !explored || failed || !(coarsePointer.matches || innerWidth <= 760);
+  touchControls.hidden = hidden;
+  if (hidden) releaseAllTouchMoves();
 });
 window.addEventListener('pagehide',()=>sound?.setHidden(true));
 window.addEventListener('pageshow',()=>sound?.setHidden(document.hidden));
