@@ -439,6 +439,84 @@ function humor() {
   ]);
 }
 
+function companion() {
+  return group([
+    route('M96 105H158M96 139H158M96 173H158'),
+    route('M342 139H394'),
+    route('M250 183V208', { opacity: 0.65, dash: '3 8' }),
+    rectangle(52, 92, 44, 94, { fill: true, radius: 4 }),
+    path('M62 110H86M62 126H82M62 142H86M62 158H78', { opacity: 0.7 }),
+    circle(250, 139, 96, { opacity: 0.16, dash: '2 7' }),
+    rectangle(160, 86, 180, 96, { fill: true, accent: true, radius: 14 }),
+    rectangle(170, 96, 160, 76, { opacity: 0.4, radius: 8 }),
+    circle(218, 134, 18, { accent: true }),
+    circle(221, 134, 7, { fill: true, accent: true }),
+    dot(223, 131, 2.2),
+    circle(282, 134, 18, { accent: true }),
+    circle(285, 134, 7, { fill: true, accent: true }),
+    dot(287, 131, 2.2),
+    path('M216 208H284M228 214Q250 222 272 214', { accent: true, opacity: 0.8 }),
+    circle(414, 139, 20, { fill: true, accent: true }),
+    path('M404 139Q414 127 424 139Q414 151 404 139Z', { accent: true }),
+    dot(414, 139, 2.5),
+    label(74, 214, 'HUB', { size: 14, maxWidth: 68 }),
+    label(250, 62, 'STAGE', { size: 15, maxWidth: 96 }),
+    label(250, 239, 'DOCK', { dim: true, maxWidth: 80 }),
+    label(414, 187, 'GLANCE', { size: 14, maxWidth: 94 }),
+  ]);
+}
+
+function switcher() {
+  return group([
+    path('M118 89H158V137M118 185H158V137', { opacity: 0.45 }),
+    route('M118 137H218'),
+    route('M282 137H374'),
+    route('M250 169V216H172V189', { opacity: 0.45, dash: '3 12' }),
+    ...[89, 137, 185].map((y, index) => group([
+      rectangle(60, y - 16, 58, 32, { fill: true, accent: index === 1, opacity: index === 1 ? 1 : 0.65, radius: 4 }),
+      circle(76, y, 5, { accent: index === 1 }),
+      path('M87 ' + (y - 3) + 'H108M87 ' + (y + 4) + 'H102', { opacity: index === 1 ? 0.9 : 0.45 }),
+    ])),
+    circle(250, 137, 46, { opacity: 0.22, dash: '2 6' }),
+    diamond(250, 137, 32, { fill: true, accent: true }),
+    rectangle(240, 134, 20, 15, { accent: true, radius: 2 }),
+    path('M244 134V128A6 6 0 0 1 256 128V134', { accent: true }),
+    dot(250, 141, 2),
+    rectangle(376, 108, 66, 58, { fill: true, accent: true, radius: 5 }),
+    check(409, 137, 11),
+    label(89, 55, 'VAULTS', { size: 14, maxWidth: 94 }),
+    label(250, 74, 'JOURNAL', { size: 14, maxWidth: 102 }),
+    label(409, 194, 'ACTIVE', { size: 15, maxWidth: 92 }),
+    label(238, 238, 'ROLLBACK', { dim: true, maxWidth: 100 }),
+  ]);
+}
+
+function harmony() {
+  return group([
+    route('M114 137H190'),
+    route('M304 114H344V92H386'),
+    path('M304 160H344V186H386', { opacity: 0.5, dash: '4 7' }),
+    circle(84, 137, 28, { fill: true, accent: true }),
+    path('M74 130L81 137L74 144M84 144H95', { accent: true, width: 1.3 }),
+    rectangle(192, 66, 110, 142, { fill: true, accent: true, radius: 12 }),
+    path('M232 76H262', { opacity: 0.45 }),
+    rectangle(206, 88, 82, 26, { accent: true, radius: 3 }),
+    path('M216 101H268', { accent: true, opacity: 0.8 }),
+    rectangle(206, 123, 38, 34, { opacity: 0.7, radius: 3 }),
+    rectangle(250, 123, 38, 34, { opacity: 0.7, radius: 3 }),
+    rectangle(206, 166, 82, 24, { opacity: 0.55, radius: 3 }),
+    route('M196 119H298', { opacity: 0.7, dash: '8 10' }),
+    circle(404, 92, 16, { fill: true, accent: true }),
+    check(404, 92, 7),
+    circle(404, 186, 16, { fill: true }),
+    path('M399 180V192M409 180V192', { accent: true, width: 1.4 }),
+    label(84, 192, 'AGENT', { size: 15, maxWidth: 88 }),
+    label(247, 48, 'HDC / UI TREE', { size: 13, maxWidth: 136 }),
+    label(404, 62, 'OBSERVE', { size: 13, maxWidth: 96 }),
+    label(404, 224, 'HANDOFF', { dim: true, maxWidth: 100 }),
+  ]);
+}
+
 function fallback() {
   return group([
     route('M126 137H218M282 137H374'),
@@ -464,6 +542,9 @@ const FALLBACK = {
 const DIAGRAMS = new Map([
   ['orchestration', { label: 'TASK ORCHESTRATION', description: '任务编排概念示意：规划节点将任务分配给探索、实现与复核节点，再汇聚执行结果。', draw: orchestration }],
   ['routing', { label: 'MODEL ROUTING', description: '模型路由概念示意：应用请求进入路由中心，按策略选择模型服务，并保留备用路径。', draw: routing }],
+  ['companion', { label: 'DESK COMPANION', description: '桌边助理概念示意：本地任务服务将状态传入桌边屏幕舞台，并联动底座以低打扰方式呈现进度。', draw: companion }],
+  ['switcher', { label: 'LOCAL VAULT SWITCH', description: '本地账号切换概念示意：多个本地凭据槽位经由恢复日志事务切换为当前激活会话，并保留回滚路径。', draw: switcher }],
+  ['harmony', { label: 'DEVICE BRIDGE', description: '鸿蒙设备桥接概念示意：Agent 指令经由官方调试链路解析界面树，默认只读观测，敏感步骤交还人工接管。', draw: harmony }],
   ['voice', { label: 'VOICE / COACH', description: '口语练习概念示意：用户与语音伙伴双向交流，独立辅导通道在一旁整理反馈。', draw: voice }],
   ['learning', { label: 'LEARNING / REVIEW', description: '学习反馈概念示意：作业图片经过扫描和逐题核对，再连接到后续学习回顾。', draw: learning }],
   ['fleet', { label: 'FLEET CONTROL', description: '多节点管理概念示意：一个控制节点连接三个抽象工作负载，统一组织部署与检查。', draw: fleet }],

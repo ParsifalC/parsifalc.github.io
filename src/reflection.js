@@ -20,7 +20,7 @@ export function createFloorReflection(renderer, scene, camera, floor) {
       uniform float reflectionBlur;
     ` + shader.fragmentShader.replace('#include <dithering_fragment>', `
       vec2 screen = gl_FragCoord.xy / viewportSize;
-      vec2 cell = floor(vMapUv * vec2(420.0, 3200.0));
+      vec2 cell = floor(vMapUv * vec2(420.0, 3900.0));
       float ripple = fract(sin(dot(cell, vec2(21.819, 37.725))) * 43758.543);
       float grain = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
       float lod = reflectionBlur + .55 * grain;

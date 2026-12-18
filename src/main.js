@@ -29,6 +29,8 @@ const automaticLabel = () => automaticQuality === 'high' ? '精细 · 自动' : 
 let world = null, explored = false, failed = false, nearest = null, filter = 'all', query = '', toastTimer;
 let lastFocus = null, sound = null, soundOn = false;
 let selectedTrack = 'green', travelMusicUntil = 0, travelMusicTimer;
+const shortTitles = { teacher: 'Teacher' };
+const shortTitle = project => shortTitles[project.id] || project.title;
 const accessLabels = {open:'开源作品',private:'独立项目 · 源码未公开',community:'社区贡献'};
 const category = id => categories.find(c=>c.id===id);
 const reduced = () => settings.motion==='reduced'||mediaMotion.matches;
@@ -134,12 +136,13 @@ function renderIndex(){
 function renderMap(){
   panel.className = 'wide map-panel';
   $('#panel-path').textContent = 'SPATIAL INDEX / FLOOR 01';
-  const pairs=[[4,5],[2,3],[0,1]];
+  const pairs = [];
+  for (let i = featuredProjects.length - 2; i >= 0; i -= 2) pairs.push([i, i + 1]);
   const lead = failed ? '点击展台，直接阅读对应的作品介绍。' : '选择展台，镜头会带你前往。';
   const floorPlan = pairs.map(pair => {
     const nodes = pair.map(index => {
       const project = featuredProjects[index];
-      const title = project.id === 'teacher' ? 'Teacher' : project.title;
+      const title = shortTitle(project);
       return `<button class="floor-node ${nearest === project.id ? 'active' : ''}"
         data-action="travel" data-id="${project.id}" aria-label="${failed ? '查看' : '前往'} ${escape(project.title)} 展台">
         ${project.number}<small>${escape(title)}</small>
@@ -310,7 +313,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) releaseAllTouchMoves();
 });
 
-const hotspots=new Map(featuredProjects.map(p=>{const b=document.createElement('button');b.className='hotspot';b.dataset.action='project';b.dataset.id=p.id;b.dataset.visible='false';b.setAttribute('aria-label','查看 '+p.title);b.innerHTML='<span class="hotspot-number">'+p.number+'</span><span>'+escape(p.id==='teacher'?'TEACHER':p.title.toUpperCase())+'</span><span class="hotspot-arrow" aria-hidden="true">↗</span>';$('#hotspots').appendChild(b);return[p.id,b];}));
+const hotspots=new Map(featuredProjects.map(p=>{const b=document.createElement('button');b.className='hotspot';b.dataset.action='project';b.dataset.id=p.id;b.dataset.visible='false';b.setAttribute('aria-label','查看 '+p.title);b.innerHTML='<span class="hotspot-number">'+p.number+'</span><span>'+escape(shortTitle(p).toUpperCase())+'</span><span class="hotspot-arrow" aria-hidden="true">↗</span>';$('#hotspots').appendChild(b);return[p.id,b];}));
 // Control bounds only change when the viewport or the focus prompt changes.
 let hotspotLayout = null;
 function measureHotspots(focused, traveling) {
@@ -360,7 +363,7 @@ function updateFocus(focused, traveling) {
     const current = getProject(focused);
     $('#focus-title').textContent = current.title;
     $('#focus-category').textContent = category(current.category)?.en + ' / ' + current.number;
-    const label = current.id === 'teacher' ? 'TEACHER' : current.title.toUpperCase();
+    const label = shortTitle(current).toUpperCase();
     $('#location-label').textContent = current.number + ' / ' + label;
   } else {
     $('#location-label').textContent = traveling ? '→ / IN TRANSIT' : '01 / THE CONSTRUCT';
@@ -385,7 +388,7 @@ function updateStatus(data) {
   const coordinates = $('#coordinates');
   const text = 'X ' + data.x.toFixed(1).padStart(4, '0') + ' · Z ' + data.z.toFixed(1).padStart(4, '0');
   if (coordinates.textContent !== text) coordinates.textContent = text;
-  const mapX = 70 + data.x * 4.5, mapY = Math.max(12, Math.min(140, 133 - (23 - data.z) * 1.86));
+  const mapX = 70 + data.x * 4.5, mapY = Math.max(16, Math.min(158, 155 - (23 - data.z) * (5 / 3)));
   const transform = 'translate(' + mapX + ' ' + mapY + ') rotate(' + (-data.yaw * 180 / Math.PI) + ')';
   const marker = $('#mini-player');
   if (marker.getAttribute('transform') !== transform) marker.setAttribute('transform', transform);

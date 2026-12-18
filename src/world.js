@@ -1,8 +1,14 @@
 import * as THREE from '../vendor/three.module.js';
 import { createFloorReflection } from './reflection.js';
 
-const FLOOR = { minX: -8.8, maxX: 8.8, minZ: -39, maxZ: 25 };
-const POSITIONS = [[-6.5, 4], [6.5, 4], [-6.5, -10], [6.5, -10], [-6.5, -24], [6.5, -24]];
+const FLOOR = { minX: -8.8, maxX: 8.8, minZ: -59, maxZ: 25 };
+const POSITIONS = [
+  [-6.5, 4], [6.5, 4],
+  [-6.5, -8], [6.5, -8],
+  [-6.5, -20], [6.5, -20],
+  [-6.5, -32], [6.5, -32],
+  [-6.5, -44], [6.5, -44],
+];
 const clamp = THREE.MathUtils.clamp;
 const smooth = t => t * t * (3 - 2 * t);
 
@@ -14,8 +20,8 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   renderer.toneMappingExposure = 1.25;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x080e0b);
-  scene.fog = new THREE.FogExp2(0x0d242a, .021);
-  const camera = new THREE.PerspectiveCamera(54, 1, .1, 140);
+  scene.fog = new THREE.FogExp2(0x0d242a, .0175);
+  const camera = new THREE.PerspectiveCamera(54, 1, .1, 180);
   camera.rotation.order = 'YXZ';
   camera.position.set(0, 3.25, 23);
   const state = { exploring: false, paused: false, reducedMotion, quality, disposed: false, yaw: 0, pitch: -.015, targetYaw: 0, targetPitch: -.015, traveling: null, hover: null };
@@ -141,15 +147,15 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   ceilingLight.position.set(-5, 17, 12);
   scene.add(ceilingLight);
   const fillLight = new THREE.DirectionalLight(0xc0dcfa, .14);
-  fillLight.position.set(8, 6, -25);
+  fillLight.position.set(8, 6, -42);
   scene.add(fillLight);
   // The painted light pools also carry the floor on devices using low quality.
   const floorTexture = texture((ctx, width, height) => {
     const rand = random(67);
     ctx.fillStyle = '#252f31';
     ctx.fillRect(0, 0, width, height);
-    ctx.scale(width / 34, height / 91);
-    ctx.translate(17, 58.5);
+    ctx.scale(width / 34, height / 111);
+    ctx.translate(17, 78.5);
     ctx.globalCompositeOperation = 'lighter';
     function pool(x, z, w, d, color) {
       ctx.save();
@@ -162,9 +168,9 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
       ctx.fillRect(-1, -1, 2, 2);
       ctx.restore();
     }
-    pool(0, -41, 7, 28, '#62bc9a');
-    pool(0, -26, 2.2, 48, '#44997a');
-    for (let z = 16; z >= -44; z -= 12) {
+    pool(0, -61, 7, 28, '#62bc9a');
+    pool(0, -38, 2.2, 68, '#44997a');
+    for (let z = 16; z >= -68; z -= 12) {
       pool(0, z, 5, 7, '#33383a');
       for (const side of [-1, 1]) {
         pool(side * 10.5, z + 1, 3.4, 4, '#8d9e90');
@@ -176,7 +182,7 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
       pool(x, z + 3, 1.7, 5.4, '#2e613e');
     }
     for (const side of [-1, 1]) {
-      pool(side * 2.45, -10, .55, 68, '#447955');
+      pool(side * 2.45, -20, .55, 88, '#447955');
     }
     const img = ctx.getImageData(0, 0, width, height);
     for (let y = 0; y < height; y++) {
@@ -190,21 +196,21 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
     ctx.putImageData(img, 0, 0);
   }, 1024, 2048);
   floorTexture.anisotropy = 4;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 91), new THREE.MeshStandardMaterial({
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 111), new THREE.MeshStandardMaterial({
     map: floorTexture, roughness: .9, metalness: .32, color: 0x7f999e
   }));
-  floor.position.set(0, 0, -13);
+  floor.position.set(0, 0, -23);
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
   const reflection = createFloorReflection(renderer, scene, camera, floor);
   cleanups.push(reflection.dispose);
-  for(let z=-56;z<=30;z+=3){line([[-17,.015,z],[17,.015,z]],0x070f10,.4);}
-  for(let x=-15;x<=15;x+=3){line([[x,.015,-56],[x,.015,30]],0x070f10,.4);}
-  fixedBox(1, 17, 91, -16.5, 8, -13);
-  fixedBox(1, 17, 91, 16.5, 8, -13);
-  fixedBox(34, 17, 1, 0, 8, -55);
-  fixedBox(34, .5, 91, 0, 16.5, -13, mats.dark);
-  for(let z=16;z>=-44;z-=12){
+  for(let z=-76;z<=30;z+=3){line([[-17,.015,z],[17,.015,z]],0x070f10,.4);}
+  for(let x=-15;x<=15;x+=3){line([[x,.015,-76],[x,.015,30]],0x070f10,.4);}
+  fixedBox(1, 17, 111, -16.5, 8, -23);
+  fixedBox(1, 17, 111, 16.5, 8, -23);
+  fixedBox(34, 17, 1, 0, 8, -75);
+  fixedBox(34, .5, 111, 0, 16.5, -23, mats.dark);
+  for(let z=16;z>=-68;z-=12){
     for(const side of [-1,1]){
       fixedBox(1.5, 15, 1.9, side * 10.7, 7.5, z);
       fixedBox(2, .28, 2.4, side * 10.7, .15, z, mats.dark);
@@ -219,11 +225,11 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
     glow(0, 13.6, z + 1, 12, 13, .04, 0xa8deff);
   }
   for(const side of [-1,1]){
-    fixedBox(.028, .016, 68, side * 2.45, .016, -10, mats.green);
-    fixedBox(.018, .02, 68, side * 2.64, .026, -10, mats.dimGreen);
-    for (let z = 15; z > -40; z -= 6) fixedBox(.12, .018, .5, side * 2.8, .02, z, mats.dimGreen);
+    fixedBox(.028, .016, 88, side * 2.45, .016, -20, mats.green);
+    fixedBox(.018, .02, 88, side * 2.64, .026, -20, mats.dimGreen);
+    for (let z = 15; z > -60; z -= 6) fixedBox(.12, .018, .5, side * 2.8, .02, z, mats.dimGreen);
   }
-  for(let z=10;z>=-32;z-=14){line([[-8,.03,z],[-2.5,.03,z]],0x88bd88,.4);line([[2.5,.03,z],[8,.03,z]],0x88bd88,.4);}
+  for(let z=10;z>=-50;z-=12){line([[-8,.03,z],[-2.5,.03,z]],0x88bd88,.4);line([[2.5,.03,z],[8,.03,z]],0x88bd88,.4);}
 
   // One glyph atlas, reused by the slow-moving architectural curtains.
   const atlas=texture((ctx,w,h)=>{const r=random(125);ctx.clearRect(0,0,w,h);ctx.textAlign='center';ctx.font='18px monospace';const chars='01アイウエオカキクケコサシスセソ{}<>:./';for(let x=0;x<w;x+=24){for(let y=0;y<h;y+=26){ctx.fillStyle='rgba(162,225,144,'+(.2+r()*.8)+')';ctx.fillText(chars[Math.floor(r()*chars.length)],x+12,y+20);}}},384,1024);
@@ -252,7 +258,7 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
   });
   const curtain = new THREE.PlaneGeometry(4.2, 11);
-  for (let z = 2; z >= -40; z -= 14) {
+  for (let z = 2; z >= -58; z -= 12) {
     for (const side of [-1, 1]) {
       const mesh = new THREE.Mesh(curtain, codeMaterial);
       mesh.position.set(side * 7.2, 9.1, z);
@@ -264,7 +270,7 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   const backUv = backCode.geometry.attributes.uv;
   // Repeat across the wide end wall at the same glyph proportions as the sides.
   for (let i = 0; i < backUv.count; i++) backUv.setX(i, backUv.getX(i) * 4);
-  backCode.position.set(0, 8, -52);
+  backCode.position.set(0, 8, -72);
   scene.add(backCode);
 
   const mint = 0x58ffae;
@@ -307,11 +313,11 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   // A single sweep follows the entrance lens transition along the guide rails.
   function sweep(z) {
     if (!state.exploring || entrance === 0 || state.reducedMotion) return 0;
-    const front = THREE.MathUtils.lerp(23, -59, 1 - entrance);
+    const front = THREE.MathUtils.lerp(23, -79, 1 - entrance);
     return smooth(Math.max(0, 1 - Math.abs(z - front) / 14));
   }
   for (const side of [-1, 1]) {
-    for (let z = 4; z >= -32; z -= 12) {
+    for (let z = 4; z >= -56; z -= 12) {
       const beam = glow(side * 5.7, 8.1, z - .4, 5.8, 16, .115, 0xffffff, scene, shaft);
       beam.rotation.z = -side * .32;
       glow(side * 7.6, 14, z - .3, 6, 6, .13, 0xbdeeff);
@@ -328,10 +334,11 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   }
 
   // Form the moon monogram out of rain streaks and droplets at the end of the hall.
-  const gateZ = -45.5;
+  const gateZ = -65.5;
   const rainCenter = 6.74;
   const rainCurtain = new THREE.Group();
   rainCurtain.position.z = gateZ;
+  rainCurtain.scale.setScalar(1.12);
   scene.add(rainCurtain);
 
   function rainLamp(x, y, z, w, h, opacity, color = 0x96ffdb, map = glowTexture) {
@@ -474,7 +481,8 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   stroke.userData.id = 'about';
   targets.push(disc, stroke);
 
-  glow(0, 1.15, -13, 27, 4, .52, 0xffffff, scene, haze);
+  glow(0, 1.15, -18, 27, 4, .52, 0xffffff, scene, haze);
+  glow(0, 1.15, -45, 27, 4, .46, 0xffffff, scene, haze);
   glow(0, .24, 0, 23, 2, .17, 0xffffff, scene, haze);
   function frameLogo(t) {
     const breath = Math.sin(t * .82);
@@ -488,13 +496,13 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   const strip = new THREE.MeshBasicMaterial({color: mint, transparent: true, opacity: .56, fog: false, toneMapped: false});
   for (const side of [-1, 1]) {
     for (let i = 0; i < 4; i++) {
-      const x = side * (8.6 + i);
+      const x = side * (9.2 + i);
       glow(x, 5, gateZ + .5, 1.8, 15, .1, mint);
       box(.04, 12 - i * 2, .05, x, 6 - i, gateZ + .36, strip);
     }
   }
-  sign('ABOUT', 'THE PERSON BEHIND THE CODE', -7, 3.5, -43, 5.2, 'about');
-  sign('ARCHIVE', 'VISIT PAST EXHIBITIONS', 7, 3.5, -43, 5.2, 'archive');
+  sign('ABOUT', 'THE PERSON BEHIND THE CODE', -7, 3.5, -63, 5.2, 'about');
+  sign('ARCHIVE', 'VISIT PAST EXHIBITIONS', 7, 3.5, -63, 5.2, 'archive');
 
   function addArt(type,group){
     const art=new THREE.Group();art.position.y=2.85;group.add(art);
@@ -526,6 +534,100 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
         line([[x, -.8, .4], [x, -.8, .8], [0, -.8, .8]], 0x92cf92, .7, art);
       }
       boxBatch(art, mats.dimGreen, slots);
+    } else if(type==='companion'){
+      const dock=new THREE.Mesh(new THREE.TorusGeometry(.78,.014,6,80),bright);dock.rotation.x=Math.PI/2;dock.position.y=-.76;art.add(dock);
+      const neck=box(.14,.38,.12,0,-.56,-.08,mats.plinth,art);
+      const head=new THREE.Group();head.position.set(0,.02,0);art.add(head);
+      const screenGeom=new THREE.BoxGeometry(1.76,.98,.08);
+      head.add(new THREE.Mesh(screenGeom,mats.dark));
+      head.add(new THREE.LineSegments(new THREE.EdgesGeometry(screenGeom),bright));
+      const eyes=[];
+      for(const side of [-1,1]){
+        const eye=new THREE.Group();eye.position.set(side*.38,.02,.05);head.add(eye);
+        eye.add(new THREE.Mesh(new THREE.TorusGeometry(.17,.014,6,48),bright));
+        const pupil=new THREE.Mesh(new THREE.CircleGeometry(.075,24),bright);pupil.position.z=.01;eye.add(pupil);
+        eyes.push({eye,pupil});
+      }
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(.55,.008,4,64,Math.PI),wireMat);halo.position.set(0,.66,0);head.add(halo);
+      animated.push(t=>{
+        head.rotation.y=Math.sin(t*.42)*.26;
+        head.rotation.x=-.1+Math.sin(t*.28)*.04;
+        neck.rotation.y=head.rotation.y*.5;
+        const glance=Math.sin(t*.7)*.055;
+        const blinkCycle=t%4.6;
+        const blink=blinkCycle>4.42?Math.max(.12,Math.abs(Math.cos((blinkCycle-4.42)/.18*Math.PI))):1;
+        for(const {eye,pupil} of eyes){eye.scale.y=blink;pupil.position.x=glance;}
+      });
+    } else if(type==='switcher'){
+      const core=new THREE.Mesh(new THREE.OctahedronGeometry(.26),bright);art.add(core);
+      const innerRing=new THREE.Mesh(new THREE.TorusGeometry(.54,.01,4,72),bright);innerRing.rotation.x=Math.PI/2;art.add(innerRing);
+      const outerRing=new THREE.Mesh(new THREE.TorusGeometry(1.06,.012,4,84),wireMat);outerRing.rotation.set(Math.PI/2,.2,0);art.add(outerRing);
+      const orbit=new THREE.Group();art.add(orbit);
+      const vaultGeom=new THREE.BoxGeometry(.42,.56,.12);
+      const vaultEdge=new THREE.EdgesGeometry(vaultGeom);
+      const vaults=[];
+      for(let i=0;i<3;i++){
+        const a=i/3*Math.PI*2;
+        const v=new THREE.Group();v.position.set(Math.cos(a)*.86,0,Math.sin(a)*.86);
+        v.add(new THREE.Mesh(vaultGeom,mats.dark),new THREE.LineSegments(vaultEdge,bright));
+        const key=new THREE.Mesh(new THREE.OctahedronGeometry(.07),bright);key.position.z=.09;v.add(key);
+        orbit.add(v);vaults.push(v);
+        line([[0,0,0],[v.position.x,0,v.position.z]],0x8bc98b,.45,orbit);
+      }
+      animated.push(t=>{
+        orbit.rotation.y=t*.22;
+        core.rotation.y=-t*.65;
+        innerRing.rotation.z=t*.35;
+        outerRing.rotation.z=-t*.18;
+        vaults.forEach((v,i)=>{v.position.y=Math.sin(t*1.2+i*2.1)*.12;v.rotation.y=-orbit.rotation.y;});
+      });
+    } else if(type==='harmony'){
+      const bodyGeom=new THREE.BoxGeometry(1.04,1.76,.08);
+      art.add(new THREE.Mesh(bodyGeom,mats.dark));
+      art.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeom),bright));
+      const nodes=[
+        [0,.5,.12,.76,.24],
+        [-.2,.12,.18,.34,.32],
+        [.2,.12,.18,.34,.32],
+        [0,-.34,.14,.76,.3],
+        [0,-.66,.12,.56,.16],
+      ];
+      const frames=nodes.map(([nx,ny,nz,nw,nh])=>{
+        const g=new THREE.EdgesGeometry(new THREE.BoxGeometry(nw,nh,.02));
+        const m=new THREE.LineSegments(g,bright);m.position.set(nx,ny,nz);art.add(m);
+        line([[nx,ny,0],[nx,ny,nz]],0x89ffbc,.35,art);
+        return m;
+      });
+      const scan=box(.98,.025,.24,0,0,.1,bright,art);
+      const baseRing=new THREE.Mesh(new THREE.TorusGeometry(.96,.01,4,80),wireMat);baseRing.rotation.x=Math.PI/2;baseRing.position.y=-.92;art.add(baseRing);
+      animated.push(t=>{
+        art.rotation.y=Math.sin(t*.32)*.24;
+        scan.position.y=Math.sin(t*1.1)*.72;
+        frames.forEach((f,i)=>{f.position.z=nodes[i][2]+Math.sin(t*1.5+i)*.03;});
+      });
+    } else if(type==='renew'){
+      const outer=new THREE.Mesh(new THREE.TorusGeometry(1.06,.014,6,88),bright);outer.rotation.x=Math.PI/2-.28;art.add(outer);
+      const inner=new THREE.Mesh(new THREE.TorusGeometry(.68,.01,4,72),wireMat);inner.rotation.set(Math.PI/2+.36,.24,0);art.add(inner);
+      const core=new THREE.Mesh(new THREE.OctahedronGeometry(.24),bright);art.add(core);
+      const orbit=new THREE.Group();orbit.rotation.x=-.28;art.add(orbit);
+      const nodes=[];
+      for(let i=0;i<6;i++){
+        const a=i/6*Math.PI*2;
+        const n=new THREE.Mesh(new THREE.IcosahedronGeometry(.085,0),bright);
+        n.position.set(Math.cos(a)*1.06,0,Math.sin(a)*1.06);
+        orbit.add(n);nodes.push(n);
+        line([[0,0,0],[n.position.x,0,n.position.z]],0x8acb8b,.3,orbit);
+      }
+      const gate=new THREE.Mesh(new THREE.TorusGeometry(.34,.012,4,48,Math.PI*1.35),bright);
+      gate.position.set(0,.68,0);gate.rotation.z=.4;art.add(gate);
+      animated.push(t=>{
+        orbit.rotation.y=t*.34;
+        inner.rotation.z=-t*.24;
+        core.rotation.y=-t*.7;
+        core.scale.setScalar(1+Math.sin(t*1.6)*.1);
+        gate.rotation.y=t*.45;
+        nodes.forEach((n,i)=>{n.position.y=Math.sin(t*1.8+i)*.08;});
+      });
     } else {
       const ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.014,6,80),bright);ring.rotation.x=Math.PI/2;art.add(ring);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const n=new THREE.Mesh(new THREE.IcosahedronGeometry(.18,0),bright);n.position.set(Math.cos(a)*.9,0,Math.sin(a)*.9);art.add(n);line([[0,.45,0],[n.position.x,0,n.position.z]],0x8acb8b,.4,art);}const core=new THREE.Mesh(new THREE.OctahedronGeometry(.25),wireMat);core.position.y=.45;art.add(core);animated.push(t=>{art.rotation.y=t*.14;core.rotation.y=-t*.6;});
     }
@@ -603,7 +705,7 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
   function particles(count, size, opacity) {
     const vertices = [];
     for (let i = 0; i < count; i++) {
-      const z = -43 + rand() * 57;
+      const z = -65 + rand() * 79;
       vertices.push((rand() - .5) * 25, rand() * 14, z);
     }
     const geometry = new THREE.BufferGeometry();
@@ -616,8 +718,8 @@ export function createWorld({ canvas, brand, projects, quality = 'high', reduced
     scene.add(points);
     return points;
   }
-  const droplets = particles(1600, .115, .68);
-  const dust = particles(180, .32, .45);
+  const droplets = particles(2000, .115, .68);
+  const dust = particles(220, .32, .45);
   droplets.material.onBeforeCompile = shader => {
     shader.uniforms.uTime = codeMaterial.uniforms.uTime;
     shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `

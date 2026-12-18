@@ -3,12 +3,20 @@ import assert from 'node:assert/strict';
 import { isIP } from 'node:net';
 import { categories, featuredProjects, getProject, profile, projects } from '../src/content.js';
 
-const SCENE_ORDER = ['flowpilot', 'ai-relay', 'saylo', 'teacher', 'moyu-fleet', 'roundtable'];
+const SCENE_ORDER = [
+  'ahda', 'flowpilot',
+  'ai-relay', 'moyu-fleet',
+  'moyu-renew', 'harmony-pilot',
+  'teacher', 'saylo',
+  'roundtable', 'agy-switcher',
+];
 const ACCESS = new Set(['open', 'private', 'community']);
 // Publishing another repository requires adding its reviewed public canonical URL.
 const PUBLIC_REPOSITORIES = new Map([
   ['flowpilot', 'https://github.com/ParsifalC/codex-flow'],
   ['ai-relay', 'https://github.com/MoyuFamily/ai-relay'],
+  ['agy-switcher', 'https://github.com/ParsifalC/agy-switcher'],
+  ['harmony-pilot', 'https://github.com/MoyuFamily/moyu-harmony-pilot'],
   ['roundtable', 'https://github.com/MoyuFamily/agent-roundtable'],
   ['tg-relay', 'https://github.com/MoyuFamily/moyu-tg-relay'],
   ['collectionview', 'https://github.com/ParsifalC/CPCollectionViewKit'],
@@ -100,8 +108,8 @@ test('categories and visibility values belong to the supported content schema', 
   }
 });
 
-test('exactly six featured projects follow the gallery scene order', () => {
-  assert.equal(featuredProjects.length, 6);
+test('exactly ten featured projects follow the gallery scene order', () => {
+  assert.equal(featuredProjects.length, 10);
   assert.deepEqual(featuredProjects.map((project) => project.id), SCENE_ORDER);
   assert.deepEqual(projects.filter((project) => project.featured).map((project) => project.id), SCENE_ORDER);
   for (const project of featuredProjects) {
