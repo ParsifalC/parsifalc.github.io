@@ -8,6 +8,7 @@ const versions = {
   v1: '4240ca9b29bbd1a83628886b60899c6c58b0f375',
 };
 const siteFiles = ['index.html', 'src', 'vendor', 'assets', 'music', 'favicon.svg', 'site.webmanifest'];
+const UMAMI_SCRIPT = '<script async src="https://stats.moyuday.com/script.js" data-website-id="afc3c7d8-b751-4482-8682-1ab97b26685f" data-domains="izmw.me" data-exclude-search="true" data-exclude-hash="true"></script>';
 
 async function git(...args) {
   const { stdout } = await run('git', args, { cwd: root, encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 });
@@ -23,7 +24,7 @@ function archivePage(source, version) {
     .replace('rel="canonical" href="https://izmw.me/"', 'rel="canonical" href="' + base + '"')
     .replace('property="og:url" content="https://izmw.me/"', 'property="og:url" content="' + base + '"')
     .replace('https://izmw.me/assets/', base + 'assets/')
-    .replace('</head>', '  <link rel="stylesheet" href="../return.css">\n</head>')
+    .replace('</head>', '  <link rel="stylesheet" href="../return.css">\n  ' + UMAMI_SCRIPT + '\n</head>')
     .replace(controls, controls + '<a class="return-now" href="../../">' + version.toUpperCase() + ' · 返回现在 ↗</a>');
 }
 

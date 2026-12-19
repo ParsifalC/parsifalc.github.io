@@ -5,6 +5,7 @@ import { parse, serialize, defaultTreeAdapter as tree } from 'parse5';
 
 const docs = new URL('../docs/', import.meta.url);
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const UMAMI_SCRIPT = '<script async src="https://stats.moyuday.com/script.js" data-website-id="afc3c7d8-b751-4482-8682-1ab97b26685f" data-domains="izmw.me" data-exclude-search="true" data-exclude-hash="true"></script>';
 
 function page({ title, description, path, reader = false, actions, content }) {
   const canonical = 'https://izmw.me' + path;
@@ -23,8 +24,9 @@ function page({ title, description, path, reader = false, actions, content }) {
   <link rel="canonical" href="${canonical}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/src/writing.css">
-  <script defer src="/src/writing.js"></script>
+  <script type="module" src="/src/writing.js"></script>
   <title>${escape(title)} — Parsifal</title>
+  ${UMAMI_SCRIPT}
 </head>
 <body class="${reader ? 'reader' : 'room'}" id="top">
   <header class="masthead">
@@ -82,7 +84,7 @@ function readingPage(post, sections, body) {
     actions: `<a href="/writing/"><span aria-hidden="true">←</span> 阅览室</a>
       ${chapters ? '<button class="toggle" aria-controls="chapters" aria-expanded="false" hidden>目录</button>' : ''}`,
     content: `<main>
-      <article>
+      <article data-slug="${escape(post.slug)}">
         <header class="heading">
           <div class="kicker">Parsifal ${meta(post)}</div>
           <h1>${escape(post.title)}</h1>

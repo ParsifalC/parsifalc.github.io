@@ -1,3 +1,8 @@
+import { track, trackOnce } from './analytics.js';
+
+const DOWNLOAD_EXTENSIONS = /\.(?:pptx?|pdf|docx?|xlsx?|csv|zip|tar|gz|mp3|wav|mp4|webm)$/i;
+const READING_MILESTONES = [25, 50, 75];
+
 try {
   const settings = JSON.parse(localStorage.getItem('construct-settings'));
   if (settings?.motion === 'reduced') document.documentElement.classList.add('reduced-motion');
@@ -27,27 +32,98 @@ function setupChapters(menu) {
   matchMedia('(max-width: 980px)').addEventListener('change', () => setOpen(false));
 }
 
-function trackReading() {
+function articleSlug() {
+  return document.querySelector('article')?.dataset.slug || location.pathname.replace(/^\/writing\/|\/$/g, '');
+}
+
+function trackReading(slug) {
   const progress = document.querySelector('.progress');
   const links = [...document.querySelectorAll('#chapters a')];
   const headings = [...document.querySelectorAll('.prose h2')];
   let current;
-  function update() {
+  let hasScrolled = false;
+  let completed = false;
+  let shortTimer = null;
+  function measure() {
     const distance = document.documentElement.scrollHeight - innerHeight;
-    const ratio = distance > 0 ? Math.min(1, Math.max(0, scrollY / distance)) : 1;
+    return { distance, ratio: distance > 0 ? Math.min(1, Math.max(0, scrollY / distance)) : 1 };
+  }
+  function recordProgress(distance, ratio) {
+    if (!slug || completed) return;
+    if (distance > 0) {
+      clearTimeout(shortTimer);
+      shortTimer = null;
+      if (!hasScrolled) return;
+      const percent = ratio * 100;
+      for (const depth of READING_MILESTONES) {
+        if (percent >= depth) trackOnce('article_progress:' + slug + ':' + depth, 'article_progress', { slug, depth });
+      }
+      if (ratio >= 0.9) {
+        completed = true;
+        trackOnce('article_complete:' + slug, 'article_complete', { slug });
+      }
+      return;
+    }
+    if (!document.hidden && !shortTimer) {
+      shortTimer = setTimeout(() => {
+        shortTimer = null;
+        if (!document.hidden && !completed && measure().distance <= 0) {
+          completed = true;
+          trackOnce('article_complete:' + slug, 'article_complete', { slug });
+        }
+      }, 3000);
+    }
+  }
+  function update() {
+    const { distance, ratio } = measure();
     const threshold = Math.max(116, innerHeight * .24);
     const index = ratio === 1 ? links.length - 1 : headings.findLastIndex(h => h.getBoundingClientRect().top <= threshold);
     progress.style.transform = 'scaleX(' + ratio + ')';
     const active = links[Math.max(0, index)];
-    if (current === active) return;
-    current?.removeAttribute('aria-current');
-    active?.setAttribute('aria-current', 'location');
-    current = active;
+    if (current !== active) {
+      current?.removeAttribute('aria-current');
+      active?.setAttribute('aria-current', 'location');
+      current = active;
+    }
+    recordProgress(distance, ratio);
   }
   new ResizeObserver(update).observe(document.body);
   window.addEventListener('resize', update);
-  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (scrollY > 0) hasScrolled = true;
+    update();
+  }, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearTimeout(shortTimer);
+      shortTimer = null;
+    } else {
+      update();
+    }
+  });
   update();
+}
+
+function setupArticleLinks(slug) {
+  const prose = document.querySelector('.prose');
+  if (!prose) return;
+  prose.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || link.classList.contains('overview')) return;
+    let url;
+    try { url = new URL(link.href, location.href); } catch { return; }
+    if (link.hasAttribute('download') || DOWNLOAD_EXTENSIONS.test(url.pathname)) {
+      const rawName = url.pathname.split('/').pop() || '';
+      let file = rawName;
+      try { file = decodeURIComponent(rawName); } catch {}
+      const ext = file.includes('.') ? file.split('.').pop().toLowerCase() : '';
+      track('article_download', { slug, file, ext });
+      return;
+    }
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && url.origin !== location.origin) {
+      track('article_outbound_click', { slug, host: url.hostname, url: url.href });
+    }
+  });
 }
 
 function setupFigures(dialog) {
@@ -93,6 +169,8 @@ function setupFigures(dialog) {
 const chapters = document.getElementById('chapters');
 if (chapters) setupChapters(chapters);
 if (document.querySelector('.reader')) {
-  trackReading();
+  const slug = articleSlug();
+  trackReading(slug);
+  setupArticleLinks(slug);
   setupFigures(document.querySelector('dialog'));
 }

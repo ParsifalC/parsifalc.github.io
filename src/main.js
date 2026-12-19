@@ -1,6 +1,7 @@
 import { profile, categories, projects, featuredProjects, getProject } from './content.js';
 import { projectArt, projectThumbnail } from './art.js?v=rain-1';
 import { createSoundtrack, SOUNDTRACKS } from './soundtrack.js?v=hidden-celesta-1';
+import { track, trackOnce } from './analytics.js';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,6 +30,7 @@ const automaticLabel = () => automaticQuality === 'high' ? '精细 · 自动' : 
 let world = null, explored = false, failed = false, nearest = null, filter = 'all', query = '', toastTimer;
 let lastFocus = null, sound = null, soundOn = false;
 let selectedTrack = 'green', travelMusicUntil = 0, travelMusicTimer;
+let activeRoute = null, pendingProjectSource = null;
 const shortTitles = { teacher: 'Teacher' };
 const shortTitle = project => shortTitles[project.id] || project.title;
 const accessLabels = {open:'开源作品',private:'独立项目 · 源码未公开',community:'社区贡献'};
@@ -38,11 +40,12 @@ const saveSettings = () => { try { localStorage.setItem('construct-settings',JSO
 
 function toast(message){const t=$('#toast');t.textContent=message;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},3200);}
 function announce(message){$('#announcer').textContent=message;}
-function externalLink(link){const url=new URL(link.url);if(url.protocol!=='https:')return '';return '<a class="outline-button" href="'+escape(url.href)+'" target="_blank" rel="noopener noreferrer">'+escape(link.label)+'<span aria-hidden="true">↗</span></a>';}
+function externalLink(link, project){const url=new URL(link.url);if(url.protocol!=='https:')return '';return '<a class="outline-button" href="'+escape(url.href)+'" target="_blank" rel="noopener noreferrer" data-track-project-link data-project-id="'+escape(project.id)+'" data-project-title="'+escape(project.title)+'" data-link-label="'+escape(link.label)+'">'+escape(link.label)+'<span aria-hidden="true">↗</span></a>';}
 function applyMotion(){document.body.classList.toggle('reduced-motion',reduced());world?.setReducedMotion(reduced());}
 applyMotion();mediaMotion.addEventListener('change',applyMotion);
 
-function navigate(hash){
+function navigate(hash, source){
+  if(hash.startsWith('project/'))pendingProjectSource=source||null;
   if(location.hash==='#'+hash){route();return;}
   if(!panel.open)lastFocus=document.activeElement;
   history.pushState({constructPanel:true},'', '#'+hash);route();
@@ -80,12 +83,29 @@ function enter() {
     enterLabel.textContent = '正在进入…';
     return;
   }
+  const enteredNow = !explored;
   setExploring(true);
   world.start();
   canvas.focus({ preventScroll: true });
   announce('已进入展馆。拖动观察，使用方向键移动，或点击展台。');
+  if (enteredNow) trackOnce('gallery_enter', 'gallery_enter', { source: 'entrance', quality: effectiveQuality() });
 }
-function travelTo(id){if(!getProject(id))return;if(failed||!world){navigate('project/'+id);return;}travelMusicUntil=performance.now()+4000;clearTimeout(travelMusicTimer);travelMusicTimer=setTimeout(()=>{travelMusicUntil=0;syncSound();},4000);clearPanel(true);setExploring(true);world.goTo(id);canvas.focus({preventScroll:true});announce('正在前往 '+getProject(id).title+' 展台。');}
+function travelTo(id, source = 'map'){
+  const project = getProject(id);
+  if (!project) return;
+  if (failed || !world) { navigate('project/' + id, source); return; }
+  const enteredNow = !explored;
+  travelMusicUntil = performance.now() + 4000;
+  clearTimeout(travelMusicTimer);
+  travelMusicTimer = setTimeout(() => { travelMusicUntil = 0; syncSound(); }, 4000);
+  clearPanel(true);
+  setExploring(true);
+  world.goTo(id);
+  canvas.focus({ preventScroll: true });
+  announce('正在前往 ' + project.title + ' 展台。');
+  if (enteredNow) trackOnce('gallery_enter', 'gallery_enter', { source: 'travel', quality: effectiveQuality() });
+  track('exhibit_travel', { id: project.id, title: project.title, source });
+}
 function goHome(){clearPendingEntry();travelMusicUntil=0;clearTimeout(travelMusicTimer);clearPanel(true);setExploring(false);world?.home();enterButton.focus({preventScroll:true});}
 
 function renderProject(project){
@@ -99,7 +119,7 @@ function renderProject(project){
     '<div class="project-category"><span>'+escape(project.kicker)+' / '+escape(project.year)+'</span><span class="status-tag '+project.access+'">'+accessLabels[project.access]+'</span></div>'+art+
     '<p class="project-description">'+escape(project.description)+'</p><div class="tech-list">'+project.tech.map(t=>'<span>'+escape(t)+'</span>').join('')+'</div>'+
     '<div class="detail-highlights">'+project.highlights.map((h,i)=>'<div class="detail-highlight"><span class="highlight-num">0'+(i+1)+'</span><div><h3>'+escape(h.title)+'</h3><p>'+escape(h.text)+'</p></div></div>').join('')+'</div>'+
-    '<p class="project-role">'+escape(project.role)+'</p><div class="project-links">'+project.links.map(externalLink).join('')+(featured>=0&&!failed?'<button class="outline-button" data-action="travel" data-id="'+project.id+'">前往展台 <span>↗</span></button>':'')+'</div>'+
+    '<p class="project-role">'+escape(project.role)+'</p><div class="project-links">'+project.links.map(link=>externalLink(link,project)).join('')+(featured>=0&&!failed?'<button class="outline-button" data-action="travel" data-id="'+project.id+'">前往展台 <span>↗</span></button>':'')+'</div>'+
     '<div class="project-paging"><span>CONTINUE EXPLORING</span><button data-action="project" data-id="'+next.id+'">'+escape(next.title)+' →</button></div>';
 }
 
@@ -171,7 +191,7 @@ function renderAbout(contactOnly=false){
   panel.className='about-panel';$('#panel-path').textContent=contactOnly?'CONNECTION / SAY HELLO':'IDENTITY / THE MAKER';
   content.innerHTML='<div class="panel-kicker">'+(contactOnly?'LET’S MAKE SOMETHING':'THE PERSON BEHIND THE CODE')+'</div><h2 class="about-title" id="panel-title" tabindex="-1">'+(contactOnly?'Say hello<span>.</span>':'Hi, I’m<br>Parsifal<span>.</span>')+'</h2>'+
     (contactOnly?'': '<div class="about-meta"><span>'+escape(profile.title)+'</span><span>↗ '+escape(profile.location)+'</span></div><p class="about-copy">'+escape(profile.bio)+'</p><div class="section-label">AN ONGOING JOURNEY</div>'+profile.timeline.map(t=>'<div class="timeline-item"><span>'+escape(t.year)+'</span><div><h3>'+escape(t.title)+'</h3><p>'+escape(t.text)+'</p></div></div>').join('')+'<div class="section-label">HOW I LIKE TO BUILD</div><div class="principles">'+profile.principles.map(p=>'<span>'+escape(p)+'</span>').join('')+'</div>')+
-    '<div class="contact-block"><div class="section-label">OPEN TO GOOD CONVERSATIONS</div><p>聊聊技术、作品，或者下一个值得尝试的想法。</p><a class="contact-link" href="mailto:'+escape(profile.email)+'">'+escape(profile.email)+' <span>↗</span></a><div class="contact-small-links"><a href="'+escape(profile.github)+'" target="_blank" rel="noopener noreferrer">GitHub '+escape(profile.handle)+' ↗</a><button data-action="copy-email">复制邮箱</button><button data-action="index">看看我的作品 →</button></div></div>';
+    '<div class="contact-block"><div class="section-label">OPEN TO GOOD CONVERSATIONS</div><p>聊聊技术、作品，或者下一个值得尝试的想法。</p><a class="contact-link" href="mailto:'+escape(profile.email)+'" data-track-contact="email_link">'+escape(profile.email)+' <span>↗</span></a><div class="contact-small-links"><a href="'+escape(profile.github)+'" target="_blank" rel="noopener noreferrer" data-track-contact="github">GitHub '+escape(profile.handle)+' ↗</a><button data-action="copy-email">复制邮箱</button><button data-action="index">看看我的作品 →</button></div></div>';
 }
 function renderSettings(){
   panel.className='compact';$('#panel-path').textContent='PREFERENCES';
@@ -208,8 +228,25 @@ function syncSound(){
 function route(){
   clearPendingEntry();
   let hash;try{hash=decodeURIComponent(location.hash.slice(1));}catch{hash='index';}
-  if(!hash){if(panel.open)panel.close();world?.setPaused(false);document.body.classList.remove('panel-open');if(lastFocus instanceof HTMLElement&&lastFocus.isConnected){lastFocus.focus({preventScroll:true});lastFocus=null;}syncSound();return;}
-  if(hash==='map')renderMap();else if(hash==='index')renderIndex();else if(hash==='about')renderAbout();else if(hash==='contact')renderAbout(true);else if(hash==='settings')renderSettings();else if(hash.startsWith('project/')&&getProject(hash.slice(8)))renderProject(getProject(hash.slice(8)));else{renderIndex();announce('未找到这个展项，已打开作品索引。');}
+  if(!hash){activeRoute=null;pendingProjectSource=null;if(panel.open)panel.close();world?.setPaused(false);document.body.classList.remove('panel-open');if(lastFocus instanceof HTMLElement&&lastFocus.isConnected){lastFocus.focus({preventScroll:true});lastFocus=null;}syncSound();return;}
+  let routeKey;
+  let project = null;
+  if(hash==='map'){renderMap();routeKey='map';}
+  else if(hash==='index'){renderIndex();routeKey='index';}
+  else if(hash==='about'){renderAbout();routeKey='about';}
+  else if(hash==='contact'){renderAbout(true);routeKey='contact';}
+  else if(hash==='settings'){renderSettings();routeKey='settings';}
+  else if(hash.startsWith('project/')&&getProject(hash.slice(8))){project=getProject(hash.slice(8));renderProject(project);routeKey='project:'+project.id;}
+  else{renderIndex();routeKey='index';announce('未找到这个展项，已打开作品索引。');}
+  if (routeKey !== activeRoute) {
+    activeRoute = routeKey;
+    if (project) {
+      track('project_view', { id: project.id, title: project.title, category: project.category, source: pendingProjectSource || 'direct' });
+    } else {
+      track('panel_open', { panel: routeKey });
+    }
+  }
+  pendingProjectSource = null;
   if(!panel.open){lastFocus=lastFocus||document.activeElement;panel.showModal();}
   releaseAllTouchMoves();
   document.body.classList.add('panel-open');world?.setPaused(true);content.scrollTop=0;$('#panel-title')?.focus({preventScroll:true});syncSound();
@@ -243,7 +280,9 @@ function initSound(sceneReady) {
   sound.setEnabled(true);
 }
 function toggleSound(){
-  sound.setEnabled(!soundOn);
+  const nextEnabled = !soundOn;
+  sound.setEnabled(nextEnabled);
+  track('gallery_sound_toggle', { enabled: nextEnabled, track: selectedTrack });
 }
 document.addEventListener('visibilitychange',()=>sound?.setHidden(document.hidden));
 function unlockSound(event){
@@ -254,19 +293,34 @@ document.addEventListener('click',unlockSound,{capture:true});
 document.addEventListener('keydown',event=>{if(!event.metaKey&&!event.ctrlKey&&!event.altKey)unlockSound(event);},{capture:true});
 
 document.addEventListener('click',event=>{
+  const projectLink = event.target.closest('a[data-track-project-link]');
+  if (projectLink) {
+    track('project_link_click', {
+      id: projectLink.dataset.projectId,
+      title: projectLink.dataset.projectTitle,
+      label: projectLink.dataset.linkLabel,
+      url: projectLink.href,
+    });
+    return;
+  }
+  const contactLink = event.target.closest('a[data-track-contact]');
+  if (contactLink) {
+    track('contact_click', { method: contactLink.dataset.trackContact });
+    return;
+  }
   const target=event.target.closest('[data-action]');if(!target)return;const action=target.dataset.action;event.preventDefault();
-  if(action==='enter')enter();else if(action==='home')goHome();else if(['map','index','about','contact','settings'].includes(action))navigate(action);else if(action==='close')clearPanel();else if(action==='project')navigate('project/'+target.dataset.id);else if(action==='travel')travelTo(target.dataset.id);else if(action==='sound')toggleSound();
+  if(action==='enter')enter();else if(action==='home')goHome();else if(['map','index','about','contact','settings'].includes(action))navigate(action);else if(action==='close')clearPanel();else if(action==='project'){const source=target.classList.contains('hotspot')?'hotspot':target.classList.contains('project-row')?'index':target.closest('.project-paging')?'paging':'direct';navigate('project/'+target.dataset.id,source);}else if(action==='travel')travelTo(target.dataset.id,target.closest('.project-links')?'project':'map');else if(action==='sound')toggleSound();
   else if(action==='filter'){filter=target.dataset.filter;document.querySelectorAll('.filter-button').forEach(b=>{const active=b.dataset.filter===filter;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});projectRows();}
   else if(action==='reset-search'){filter='all';query='';renderIndex();$('#project-search').focus();}
   else if(action==='demo'){const figure=target.closest('.project-art');const running=figure.classList.toggle('running');target.textContent=running?'暂停示意':'播放示意';target.setAttribute('aria-pressed',String(running));if(reduced()&&running)toast('减少动态效果已开启，当前展示静态示意。');}
-  else if(action==='copy-email'){navigator.clipboard?.writeText(profile.email).then(()=>toast('邮箱已复制')).catch(()=>toast('可以直接选择邮箱地址复制。'));if(!navigator.clipboard)toast('可以直接选择邮箱地址复制。');}
+  else if(action==='copy-email'){track('contact_click',{method:'copy_email'});navigator.clipboard?.writeText(profile.email).then(()=>toast('邮箱已复制')).catch(()=>toast('可以直接选择邮箱地址复制。'));if(!navigator.clipboard)toast('可以直接选择邮箱地址复制。');}
 });
 window.addEventListener('keydown',event=>{
   if(event.metaKey||event.ctrlKey||event.altKey||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)||event.repeat)return;
   if(panel.open||document.activeElement!==canvas)return;
-  if(event.code==='KeyM'){event.preventDefault();navigate('map');}if(event.code==='KeyI'){event.preventDefault();navigate('index');}if(event.code==='KeyE'&&explored&&nearest){event.preventDefault();navigate('project/'+nearest);}
+  if(event.code==='KeyM'){event.preventDefault();navigate('map');}if(event.code==='KeyI'){event.preventDefault();navigate('index');}if(event.code==='KeyE'&&explored&&nearest){event.preventDefault();navigate('project/'+nearest,'focus');}
 });
-$('#focus-exhibit').addEventListener('click',()=>{if(nearest)navigate('project/'+nearest);});
+$('#focus-exhibit').addEventListener('click',()=>{if(nearest)navigate('project/'+nearest,'focus');});
 const touchControls = $('#touch-controls');
 const activeMovePointers = new Map();
 function blockTouchMenu(event) {
@@ -393,9 +447,10 @@ function updateStatus(data) {
   const marker = $('#mini-player');
   if (marker.getAttribute('transform') !== transform) marker.setAttribute('transform', transform);
 }
-function fallback(error){
+function fallback(error, reason = 'webgl_error'){
   if (failed) return;
   failed = true;
+  trackOnce('gallery_lite_mode', 'gallery_lite_mode', { reason });
   world?.dispose();
   world = null;
   document.body.classList.add('no-webgl');
@@ -411,7 +466,7 @@ function fallback(error){
 }
 
 async function boot(){
-  if(new URLSearchParams(location.search).get('mode')==='lite'){fallback();return;}
+  if(new URLSearchParams(location.search).get('mode')==='lite'){fallback(null,'manual');return;}
   // Measure this visit only. A background tab can be suspended during startup.
   let visible = !document.hidden;
   const stopMeasuring = () => { visible = false; };
@@ -439,7 +494,7 @@ async function boot(){
       onSelect(id) {
         if (id === 'archive') location.assign($('.nav-archive').href);
         else if (id === 'about' || id === 'index') navigate(id);
-        else navigate('project/' + id);
+        else navigate('project/' + id, '3d_exhibit');
       },
       onError: fallback
     });
