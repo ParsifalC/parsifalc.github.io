@@ -1,7 +1,7 @@
 {
   "name": "Parsifal — The Construct",
   "short_name": "Construct",
-  "description": "Parsifal 的可探索数字展馆",
+  "description": "An explorable digital gallery by Parsifal",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080e0b",

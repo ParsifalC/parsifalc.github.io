@@ -13,11 +13,15 @@
   "slug": "my-essay",
   "file": "my-essay.md",
   "date": "2026-12-15",
-  "summary": "用一两句话写出这篇文章想回答的问题。"
+  "summary": "A concise English summary of the essay.",
+  "zh": {
+    "file": "我的随笔.md",
+    "summary": "用一两句话写出这篇文章想回答的问题。"
+  }
 }
 ```
 
-`slug` 是唯一的网址标识，使用小写英文字母、数字和连字符。`file` 填实际文件名，支持中文。把 `date` 换成文章日期，日期最新的一篇会出现在阅览室首页。`summary` 同时显示在推荐位和文章标题下方。
+`slug` 是唯一的网址标识，使用小写英文字母、数字和连字符。顶层 `file` / `summary` 作为默认（英文）版本，可选的 `zh` 字段用于挂载中文版本（两者均可为 `.md` 或 `.html`，文件名支持中文）。把 `date` 换成文章日期，日期最新的一篇会出现在阅览室首页。`summary` 同时显示在推荐位和文章标题下方。
 
 运行 `npm run dev` 后打开 [本地预览](http://127.0.0.1:4173/writing/my-essay/)。发布时，在 [sitemap.xml](../sitemap.xml) 中照已有文章的格式加入 `https://izmw.me/writing/my-essay/`。两处网址里的 `my-essay` 都换成实际的 `slug`。
 

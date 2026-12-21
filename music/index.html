@@ -1,57 +1,61 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080e0b">
-  <meta name="description" content="五种原创氛围音乐，给 Parsifal 的数字构造空间选一种声音。点击即可试听。">
+  <meta name="description" content="Five original ambient tracks composed for Parsifal's digital construct. Press play to preview each space.">
   <meta name="robots" content="noindex">
-  <title>试听室 — Parsifal / Construct</title>
+  <title>Listening Room — Parsifal / Construct</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script>(function(){try{var d=document.documentElement,q=new URLSearchParams(location.search).get('lang'),s=null,l=null,n=function(v){v=String(v||'').trim().toLowerCase();return/^(?:zh|cn)(?:[-_]|$)/.test(v)?'zh':/^en(?:[-_]|$)/.test(v)?'en':null;};try{s=localStorage.getItem('construct-lang');}catch(e){}l=n(q)||n(s);if(!l){var r=document.referrer,h='';try{if(r){var u=new URL(r);if(u.protocol==='http:'||u.protocol==='https:')h=u.hostname.toLowerCase().replace(/\.$/,'');}}catch(e){}var rd=['baidu.com','sogou.com','so.com','cn.bing.com','zhihu.com','weibo.com','v2ex.com','xiaohongshu.com','xhslink.com','bilibili.com','b23.tv','douban.com','csdn.net','cnblogs.com','segmentfault.com','oschina.net','gitee.com','jianshu.com','sspai.com','ruanyifeng.com','qq.com','163.com','toutiao.com','douyin.com','nowcoder.com','yuque.com','linux.do','nodeseek.com'];var ref=!!h&&(h.slice(-3)==='.cn'||rd.some(function(x){return h===x||h.slice(-x.length-1)==='.'+x;}));var ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];var lg=Array.prototype.some.call(ls,function(x){return/^zh(?:[-_]|$)/i.test(x)||/^[a-z]{2,3}(?:[-_][a-z]{4})?[-_](?:CN|HK|MO|TW)(?:[-_]|$)/i.test(x);});var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}var tzs={'Asia/Shanghai':1,'Asia/Chongqing':1,'Asia/Chungking':1,'Asia/Harbin':1,'Asia/Urumqi':1,'Asia/Kashgar':1,'Asia/Hong_Kong':1,'Asia/Macau':1,'Asia/Macao':1,'Asia/Taipei':1,'PRC':1,'ROC':1,'Hongkong':1};l=(ref||lg||tzs[tz])?'zh':'en';}d.lang=l==='zh'?'zh-CN':'en';d.dataset.locale=l;if(l==='zh')setTimeout(function(){d.dataset.i18nReady='1';},600);}catch(e){}})();</script>
   <link rel="stylesheet" href="../src/music.css">
   <script async src="https://stats.moyuday.com/script.js" data-website-id="afc3c7d8-b751-4482-8682-1ab97b26685f" data-domains="izmw.me" data-exclude-search="true" data-exclude-hash="true"></script>
 </head>
 <body>
   <header class="header">
     <a class="brand" href="../"><img src="../favicon.svg#mark" width="32" height="32" alt=""> PARSIFAL <span class="brand-space">/ CONSTRUCT</span></a>
-    <a class="back" href="../">返回展馆 <span aria-hidden="true">↗</span></a>
+    <div class="header-actions">
+      <button class="lang-toggle" type="button" data-action="toggle-lang" aria-label="Switch to Chinese">中文</button>
+      <a class="back" href="../"><span class="back-label">Back to Gallery</span> <span class="back-arrow" aria-hidden="true">↗</span></a>
+    </div>
   </header>
   <main>
     <section class="intro" aria-labelledby="title">
       <p class="eyebrow"><span class="dot" aria-hidden="true"></span> SOUND STUDIES / 01—05</p>
-      <h1 id="title">给构造空间，<br><em>选一种声音。</em></h1>
-      <p class="lead">五种情绪，同一个空间。<br class="mobile-break">按下播放，听听哪一种更像这里。</p>
-      <div class="intro-bottom"><p>原创音乐试听 <span>·</span> 24–40 秒 <span>·</span> 全部无底噪</p><span class="headphone">耳机或扬声器均可试听</span></div>
+      <h1 id="title">Choose a sound,<br><em>for the construct.</em></h1>
+      <p class="lead">Five moods, one space.<br class="mobile-break"> Press play and hear which one feels like home.</p>
+      <div class="intro-bottom"><p id="intro-meta">Original ambient previews <span>·</span> 24–40s <span>·</span> Noise-free</p><span class="headphone">Works on headphones or speakers</span></div>
     </section>
-    <section class="tracks" aria-label="五首音乐试听">
-      <article class="track" id="hidden-celesta">
+    <section class="tracks" aria-label="Five ambient track previews">
+      <article class="track" id="hidden-celesta" data-seconds="40">
         <span class="number" aria-hidden="true">01</span>
-        <div class="track-copy"><div class="track-heading"><h2>Hidden Celesta</h2><span class="tag">入口 · 连贯版</span></div><h3>隐秘星图</h3><p>钟琴旋律在竖琴间流动，尾音轻轻相接。留住空灵与神秘，也让每一句自然延续。</p><span class="texture">CELESTA MELODY / FLOWING HARP</span></div>
-        <div class="player"><audio controls preload="none" aria-label="试听 01 Hidden Celesta 隐秘星图连贯版" src="../assets/audio/01-hidden-celesta-legato.mp3"></audio><div class="player-meta"><span class="play-status" aria-live="polite">40 秒试听</span><a href="../assets/audio/01-hidden-celesta-legato.mp3" download>下载 MP3 ↓</a></div></div>
+        <div class="track-copy"><div class="track-heading"><h2>Hidden Celesta</h2><span class="tag">Entrance · Legato</span></div><h3>Starlight Motif</h3><p>Celesta melody drifts across flowing harp arpeggios, each tail melting into the next. Ethereal and quiet, letting every phrase linger.</p><span class="texture">CELESTA MELODY / FLOWING HARP</span></div>
+        <div class="player"><audio controls preload="none" aria-label="Preview 01 Hidden Celesta (Legato)" src="../assets/audio/01-hidden-celesta-legato.mp3"></audio><div class="player-meta"><span class="play-status" aria-live="polite">40s preview</span><a href="../assets/audio/01-hidden-celesta-legato.mp3" download>Download MP3 ↓</a></div></div>
       </article>
-      <article class="track" id="rain-on-concrete">
+      <article class="track" id="rain-on-concrete" data-seconds="24">
         <span class="number" aria-hidden="true">02</span>
-        <div class="track-copy"><div class="track-heading"><h2>Rain on Concrete</h2><span class="tag quiet">自由漫游</span></div><h3>混凝土上的雨</h3><p>去掉雨声、空气声和机器低鸣，留下舒展的纯净和声，陪伴安静漫游。</p><span class="texture">CLEAN PAD / OPEN SPACE</span></div>
-        <div class="player"><audio controls preload="none" aria-label="试听 02 Rain on Concrete 混凝土上的雨" src="../assets/audio/02-rain-on-concrete.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24 秒试听</span><a href="../assets/audio/02-rain-on-concrete.mp3?v=clean-1" download>下载 MP3 ↓</a></div></div>
+        <div class="track-copy"><div class="track-heading"><h2>Rain on Concrete</h2><span class="tag quiet">Free Roam</span></div><h3>Still Rain</h3><p>Stripped of rain noise, air hiss, and machine hum—leaving open, unhurried chords for wandering in silence.</p><span class="texture">CLEAN PAD / OPEN SPACE</span></div>
+        <div class="player"><audio controls preload="none" aria-label="Preview 02 Rain on Concrete" src="../assets/audio/02-rain-on-concrete.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24s preview</span><a href="../assets/audio/02-rain-on-concrete.mp3?v=clean-1" download>Download MP3 ↓</a></div></div>
       </article>
-      <article class="track" id="signal-drift">
+      <article class="track" id="signal-drift" data-seconds="24">
         <span class="number" aria-hidden="true">03</span>
-        <div class="track-copy"><div class="track-heading"><h2>Signal Drift</h2><span class="tag quiet">地图与转场</span></div><h3>信号漂流</h3><p>轻巧的电子音符，带一点游走的节奏。更有游戏里的探索感。</p><span class="texture">DIGITAL PULSE / SOFT ARPEGGIO</span></div>
-        <div class="player"><audio controls preload="none" aria-label="试听 03 Signal Drift 信号漂流" src="../assets/audio/03-signal-drift.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24 秒试听</span><a href="../assets/audio/03-signal-drift.mp3?v=clean-1" download>下载 MP3 ↓</a></div></div>
+        <div class="track-copy"><div class="track-heading"><h2>Signal Drift</h2><span class="tag quiet">Map &amp; Transit</span></div><h3>Wandering Pulse</h3><p>Light electronic notes with a gentle wandering pulse. Closer to the quiet curiosity of exploring a game world.</p><span class="texture">DIGITAL PULSE / SOFT ARPEGGIO</span></div>
+        <div class="player"><audio controls preload="none" aria-label="Preview 03 Signal Drift" src="../assets/audio/03-signal-drift.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24s preview</span><a href="../assets/audio/03-signal-drift.mp3?v=clean-1" download>Download MP3 ↓</a></div></div>
       </article>
-      <article class="track" id="archive-room">
+      <article class="track" id="archive-room" data-seconds="24">
         <span class="number" aria-hidden="true">04</span>
-        <div class="track-copy"><div class="track-heading"><h2>Archive Room</h2><span class="tag quiet">作品阅读</span></div><h3>档案室</h3><p>柔和的仿电钢琴拨音与纯净和声。适合慢慢读一段介绍、看一个作品。</p><span class="texture">SOFT KEYS / CLEAN HARMONY</span></div>
-        <div class="player"><audio controls preload="none" aria-label="试听 04 Archive Room 档案室" src="../assets/audio/04-archive-room.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24 秒试听</span><a href="../assets/audio/04-archive-room.mp3?v=clean-1" download>下载 MP3 ↓</a></div></div>
+        <div class="track-copy"><div class="track-heading"><h2>Archive Room</h2><span class="tag quiet">Reading Exhibits</span></div><h3>Quiet Study</h3><p>Soft electric-piano plucks over clean harmony. Made for reading an overview slowly and inspecting a piece.</p><span class="texture">SOFT KEYS / CLEAN HARMONY</span></div>
+        <div class="player"><audio controls preload="none" aria-label="Preview 04 Archive Room" src="../assets/audio/04-archive-room.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24s preview</span><a href="../assets/audio/04-archive-room.mp3?v=clean-1" download>Download MP3 ↓</a></div></div>
       </article>
-      <article class="track" id="human-node">
+      <article class="track" id="human-node" data-seconds="24">
         <span class="number" aria-hidden="true">05</span>
-        <div class="track-copy"><div class="track-heading"><h2>Human Node</h2><span class="tag quiet">关于与联系</span></div><h3>人类节点</h3><p>温暖的长音和简短旋律。让数字空间多一点亲近感。</p><span class="texture">WARM PAD / GENTLE MELODY</span></div>
-        <div class="player"><audio controls preload="none" aria-label="试听 05 Human Node 人类节点" src="../assets/audio/05-human-node.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24 秒试听</span><a href="../assets/audio/05-human-node.mp3?v=clean-1" download>下载 MP3 ↓</a></div></div>
+        <div class="track-copy"><div class="track-heading"><h2>Human Node</h2><span class="tag quiet">About &amp; Contact</span></div><h3>Warm Signal</h3><p>Warm sustained tones and brief melodic motifs, bringing a touch of human presence into digital space.</p><span class="texture">WARM PAD / GENTLE MELODY</span></div>
+        <div class="player"><audio controls preload="none" aria-label="Preview 05 Human Node" src="../assets/audio/05-human-node.mp3?v=clean-1"></audio><div class="player-meta"><span class="play-status" aria-live="polite">24s preview</span><a href="../assets/audio/05-human-node.mp3?v=clean-1" download>Download MP3 ↓</a></div></div>
       </article>
     </section>
-    <footer class="footer"><p>五首均已用于展馆。开启声音后，音乐随场景自然过渡。</p><span>P / CONSTRUCT — LISTENING ROOM</span></footer>
+    <footer class="footer"><p id="footer-copy">All five tracks play inside the gallery and crossfade naturally as you move between spaces.</p><span>P / CONSTRUCT — LISTENING ROOM</span></footer>
   </main>
-  <script type="module" src="../src/music.js?v=analytics-1"></script>
+  <script type="module" src="../src/music.js?v=i18n-1"></script>
 </body>
 </html>

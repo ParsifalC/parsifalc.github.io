@@ -42,3 +42,47 @@ test('Markdown and HTML share the reading room, headings and relative media path
   assert.match(html, /<h2 id="section-2">Part two<\/h2>/);
   assert.match(html, /src="\/docs\/media\/two.webp"/);
 });
+
+test('bilingual articles default to English HTML, embed Chinese variant, and share identical Mermaid diagrams', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'reading-room-i18n-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const posts = [
+    {
+      slug: 'bilingual',
+      file: 'essay-en.md',
+      date: '2026-06-26',
+      summary: 'English summary',
+      zh: {
+        file: '随笔中文.md',
+        summary: '中文摘要',
+      },
+    },
+  ];
+  await writeFile(join(dir, 'writing.json'), JSON.stringify(posts));
+  await writeFile(join(dir, 'essay-en.md'), [
+    '# English Title', '', '## Part 1 — Intro', '', 'Hello world.', '',
+    '```mermaid', 'graph LR', '    A --> B', '```',
+  ].join('\n'));
+  await writeFile(join(dir, '随笔中文.md'), [
+    '# 中文标题', '', '## 第一部分 —— 前言', '', '你好世界。', '',
+    '```mermaid', 'graph LR', '    A --> B', '```',
+  ].join('\n'));
+
+  const files = await writingFiles(pathToFileURL(dir + '/'));
+  const shelf = files.get('writing/index.html')().toString();
+  const article = files.get('writing/bilingual/index.html')().toString();
+
+  assert.match(shelf, /<html lang="en">/);
+  assert.match(shelf, /English Title/);
+  assert.match(shelf, /id="writing-i18n"/);
+  assert.match(shelf, /中文标题/);
+
+  assert.match(article, /<html lang="en">/);
+  assert.match(article, /<h1>English Title<\/h1>/);
+  assert.match(article, /href="#section-1">Part 1<\/a>/);
+  assert.match(article, /id="article-i18n"/);
+  assert.match(article, /中文标题/);
+  assert.match(article, /第一部分/);
+  assert.ok(files.has('writing/bilingual/diagram-1.svg'));
+  assert.equal(files.has('writing/bilingual/diagram-2.svg'), false, 'identical Mermaid diagrams should be deduplicated');
+});

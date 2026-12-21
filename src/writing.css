@@ -38,13 +38,30 @@ a:hover, button:hover { color: var(--green); }
   background: rgb(3 9 10 / 96%);
 }
 .brand, .masthead nav, .masthead nav a, .metadata, .kicker { display: flex; align-items: center; }
-.brand { gap: 10px; font: 600 14px var(--mono); letter-spacing: 2px; }
+.masthead, .masthead a, .masthead button { white-space: nowrap; overflow-wrap: normal; }
+.brand { gap: 10px; flex-shrink: 0; font: 600 14px var(--mono); letter-spacing: 2px; }
 .mark { filter: drop-shadow(0 0 8px #80f6ce47); }
 .division { color: #718479; font-weight: 400; }
 .space { color: var(--muted); font: 11px var(--mono); }
-.masthead nav { gap: 32px; font-size: 13px; letter-spacing: .06em; }
+.masthead nav { gap: 28px; font-size: 13px; letter-spacing: .06em; }
 .masthead nav a, .toggle { min-height: 44px; gap: 10px; }
-.masthead nav a span { font-size: 19px; color: var(--green); }
+.masthead nav a > span:first-child { font-size: 19px; color: var(--green); }
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font: 11px var(--mono);
+  letter-spacing: .06em;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.lang-toggle:hover { color: var(--green); border-color: #547469; background: #0d1b1a; }
+html[data-locale="zh"]:not([data-i18n-ready]) :is(.masthead, main) { opacity: 0; }
 .kicker { gap: 14px; font: 12px/1.5 var(--mono); color: var(--green); letter-spacing: .15em; text-transform: uppercase; }
 .kicker::before { content: ''; width: 34px; height: 1px; background: currentColor; }
 .metadata { gap: 14px; color: var(--muted); font: 12px/1.5 var(--mono); letter-spacing: .055em; }
@@ -249,8 +266,9 @@ dialog button { position: fixed; right: 12px; top: max(env(safe-area-inset-top),
   .brand { font-size: 12px; gap: 7px; letter-spacing: 1.6px; }
   .mark { width: 31px; height: 31px; }
   .space, .division { display: none; }
-  .masthead nav { gap: 20px; }
-  .masthead nav a, .toggle { gap: 7px; }
+  .masthead nav { gap: 14px; font-size: 12px; }
+  .masthead nav a, .toggle { gap: 6px; }
+  .lang-toggle { min-width: 32px; height: 26px; padding: 0 7px; font-size: 10px; }
   .shelf {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -309,9 +327,12 @@ dialog button { position: fixed; right: 12px; top: max(env(safe-area-inset-top),
   .book { --size: min(116vw, 52svh); }
   .open { margin-top: 16px; }
 }
+@media (max-width: 500px) {
+  .brand-name { display: none; }
+}
 @media (max-width: 370px) {
   :root { --edge: 16px; }
-  .masthead nav { gap: 14px; }
+  .masthead nav { gap: 12px; }
   .heading .kicker::before { display: none; }
   .heading h1 { font-size: 26px; }
 }

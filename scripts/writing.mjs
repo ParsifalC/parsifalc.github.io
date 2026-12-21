@@ -2,15 +2,17 @@ import { readFile } from 'node:fs/promises';
 import { marked, Renderer } from 'marked';
 import { renderMermaidSVG } from 'beautiful-mermaid';
 import { parse, serialize, defaultTreeAdapter as tree } from 'parse5';
+import { INLINE_LOCALE_BOOT } from '../src/i18n.js';
 
 const docs = new URL('../docs/', import.meta.url);
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const safeJson = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 const UMAMI_SCRIPT = '<script async src="https://stats.moyuday.com/script.js" data-website-id="afc3c7d8-b751-4482-8682-1ab97b26685f" data-domains="izmw.me" data-exclude-search="true" data-exclude-hash="true"></script>';
 
 function page({ title, description, path, reader = false, actions, content }) {
   const canonical = 'https://izmw.me' + path;
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,6 +25,7 @@ function page({ title, description, path, reader = false, actions, content }) {
   <meta property="og:image" content="https://izmw.me/assets/reading-room.webp">
   <link rel="canonical" href="${canonical}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  ${INLINE_LOCALE_BOOT}
   <link rel="stylesheet" href="/src/writing.css">
   <script type="module" src="/src/writing.js"></script>
   <title>${escape(title)} — Parsifal</title>
@@ -30,11 +33,11 @@ function page({ title, description, path, reader = false, actions, content }) {
 </head>
 <body class="${reader ? 'reader' : 'room'}" id="top">
   <header class="masthead">
-    <a class="brand" href="/" aria-label="Parsifal，返回展馆">
+    <a class="brand" href="/" aria-label="Parsifal, back to gallery">
       <img class="mark" src="/favicon.svg#mark" width="38" height="38" alt="">
-      PARSIFAL <span class="division">/</span> <span class="space">${reader ? 'READING ROOM' : 'CONSTRUCT'}</span>
+      <span class="brand-name">PARSIFAL</span> <span class="division">/</span> <span class="space">${reader ? 'READING ROOM' : 'CONSTRUCT'}</span>
     </a>
-    <nav aria-label="页面导航">${actions}</nav>
+    <nav aria-label="Page navigation">${actions}</nav>
     ${reader ? '<div class="progress" aria-hidden="true"></div>' : ''}
   </header>
   ${content}
@@ -42,20 +45,31 @@ function page({ title, description, path, reader = false, actions, content }) {
 </html>`;
 }
 
-function meta(post) {
-  return `<div class="metadata"><time datetime="${post.date}">${post.date.replaceAll('-', '.')}</time><span>约 ${post.minutes} 分钟</span></div>`;
+function meta(date, minutes) {
+  return `<div class="metadata"><time datetime="${date}">${date.replaceAll('-', '.')}</time><span class="read-time" data-minutes="${minutes}">~${minutes} min read</span></div>`;
 }
 
 function room([latest, ...earlier]) {
   const entries = earlier.map(post => `
-    <a class="entry" href="${post.path}">
-      ${meta(post)}
-      <h2>${escape(post.title)}</h2>
+    <a class="entry" href="${post.path}" data-slug="${escape(post.slug)}">
+      ${meta(post.date, post.en.minutes)}
+      <h2>${escape(post.en.title)}</h2>
       <span aria-hidden="true">↗</span>
     </a>`).join('');
+  const shelfData = Object.fromEntries([latest, ...earlier].map(post => [
+    post.slug,
+    {
+      en: { title: post.en.title, summary: post.en.summary, minutes: post.en.minutes },
+      zh: post.zh
+        ? { title: post.zh.title, summary: post.zh.summary, minutes: post.zh.minutes }
+        : { title: post.en.title, summary: post.en.summary, minutes: post.en.minutes },
+    },
+  ]));
   return page({
-    title: '阅览室', path: '/writing/', description: 'Parsifal 的文章与随笔。' + latest.summary,
-    actions: `${entries ? '<a href="#earlier">往期文章</a>' : ''}<a href="/"><span aria-hidden="true">←</span> 返回展馆</a>`,
+    title: 'Reading Room',
+    path: '/writing/',
+    description: 'Essays and notes by Parsifal. ' + latest.en.summary,
+    actions: `${entries ? '<a href="#earlier" data-nav-earlier>Earlier</a>' : ''}<button class="lang-toggle" type="button" data-action="toggle-lang" aria-label="Switch to Chinese">中文</button><a href="/" data-nav-gallery><span aria-hidden="true">←</span> <span class="nav-text">Back to Gallery</span></a>`,
     content: `<main>
       <section class="shelf" aria-labelledby="room-title">
         <div class="book" aria-hidden="true">
@@ -63,61 +77,81 @@ function room([latest, ...earlier]) {
           <div class="dust"></div>
         </div>
         <div class="intro">
-          <h1 id="room-title"><span class="kicker">阅览室</span>READING<br><em>ROOM.</em></h1>
-          <a class="feature" href="${latest.path}" aria-labelledby="featured-title read">
-            ${meta(latest)}
-            <h2 id="featured-title">${escape(latest.title)}</h2>
-            <p>${escape(latest.summary)}</p>
-            <span class="open" id="read">开始阅读 <span aria-hidden="true">↗</span></span>
+          <h1 id="room-title"><span class="kicker" id="room-kicker">WRITING</span>READING<br><em>ROOM.</em></h1>
+          <a class="feature" href="${latest.path}" data-slug="${escape(latest.slug)}" aria-labelledby="featured-title read">
+            ${meta(latest.date, latest.en.minutes)}
+            <h2 id="featured-title">${escape(latest.en.title)}</h2>
+            <p id="featured-summary">${escape(latest.en.summary)}</p>
+            <span class="open" id="read"><span class="open-label">Read essay</span> <span aria-hidden="true">↗</span></span>
           </a>
         </div>
       </section>
-      ${entries ? `<section id="earlier"><h2 class="kicker">往期文章</h2>${entries}</section>` : ''}
-    </main>`,
+      ${entries ? `<section id="earlier"><h2 class="kicker" id="earlier-kicker">Earlier Essays</h2>${entries}</section>` : ''}
+    </main>
+    <script type="application/json" id="writing-i18n">${safeJson({ latest: latest.slug, posts: shelfData })}</script>`,
   });
 }
 
-function readingPage(post, sections, body) {
-  const chapters = sections.map(({ id, title }) => `<a href="#${encodeURIComponent(id)}">${escape(title)}</a>`).join('');
+function readingPage(post) {
+  const primary = post.en;
+  const chapters = primary.sections.map(({ id, title }) => `<a href="#${encodeURIComponent(id)}">${escape(title)}</a>`).join('');
+  const localizedPayload = post.zh
+    ? `<script type="application/json" id="article-i18n">${safeJson({
+        en: primary,
+        zh: post.zh,
+      })}</script>`
+    : '';
   return page({
-    reader: true, title: post.title, path: post.path, description: post.summary,
-    actions: `<a href="/writing/"><span aria-hidden="true">←</span> 阅览室</a>
-      ${chapters ? '<button class="toggle" aria-controls="chapters" aria-expanded="false" hidden>目录</button>' : ''}`,
+    reader: true,
+    title: primary.title,
+    path: post.path,
+    description: primary.summary,
+    actions: `<a href="/writing/" data-nav-room><span aria-hidden="true">←</span> <span class="nav-text">Reading Room</span></a>
+      ${chapters ? '<button class="toggle" aria-controls="chapters" aria-expanded="false" hidden>Contents</button>' : ''}
+      <button class="lang-toggle" type="button" data-action="toggle-lang" aria-label="Switch to Chinese">中文</button>`,
     content: `<main>
       <article data-slug="${escape(post.slug)}">
         <header class="heading">
-          <div class="kicker">Parsifal ${meta(post)}</div>
-          <h1>${escape(post.title)}</h1>
-          <p>${escape(post.summary)}</p>
+          <div class="kicker">Parsifal ${meta(post.date, primary.minutes)}</div>
+          <h1>${escape(primary.title)}</h1>
+          <p id="article-summary">${escape(primary.summary)}</p>
         </header>
         <div class="paper">
-          ${chapters ? `<nav aria-label="文章目录" id="chapters"><div class="kicker">文章目录</div>${chapters}</nav>` : ''}
+          ${chapters ? `<nav aria-label="Table of contents" id="chapters"><div class="kicker" id="chapters-kicker">Contents</div>${chapters}</nav>` : ''}
           <div class="text">
-            <div class="prose">${body}</div>
-            <footer><a href="/writing/">← 返回阅览室</a><a href="#top">回到开头 ↑</a></footer>
+            <div class="prose">${primary.body}</div>
+            <footer><a href="/writing/" data-footer-room>← Back to Reading Room</a><a href="#top" data-footer-top>Back to top ↑</a></footer>
           </div>
         </div>
       </article>
     </main>
-    <dialog aria-label="查看插图">
-      <form method="dialog"><button aria-label="关闭插图">×</button></form>
+    <dialog aria-label="Inspect illustration">
+      <form method="dialog"><button aria-label="Close illustration">×</button></form>
       <div class="zoom"><img alt=""></div>
-    </dialog>`,
+    </dialog>
+    ${localizedPayload}`,
   });
 }
 
-function markdown(post, source, files) {
+function markdown(postPath, source, files, diagramState, locale) {
   const renderer = new Renderer();
-  let diagrams = 0;
   renderer.code = function (token) {
     if (token.lang !== 'mermaid') return Renderer.prototype.code.call(this, token);
-    const path = `${post.path}diagram-${++diagrams}.svg`;
-    const svg = renderMermaidSVG(token.text, {
-      bg: '#0c1918', fg: '#dfebe6', accent: '#b5f9a9', font: 'Arial', transparent: true,
-    }).replace(/@import [^\n]+/g, '');
-    files.set(path.slice(1), () => Buffer.from(svg));
-    const dimensions = svg.match(/width="[\d.]+" height="[\d.]+"/)?.[0] ?? '';
-    return `<img class="diagram" src="${path}" alt="架构示意图 ${diagrams}" ${dimensions} loading="lazy">`;
+    const key = token.text.trim();
+    let entry = diagramState.cache.get(key);
+    if (!entry) {
+      const index = ++diagramState.count;
+      const path = `${postPath}diagram-${index}.svg`;
+      const svg = renderMermaidSVG(token.text, {
+        bg: '#0c1918', fg: '#dfebe6', accent: '#b5f9a9', font: 'Arial', transparent: true,
+      }).replace(/@import [^\n]+/g, '');
+      files.set(path.slice(1), () => Buffer.from(svg));
+      const dimensions = svg.match(/width="[\d.]+" height="[\d.]+"/)?.[0] ?? '';
+      entry = { index, path, dimensions };
+      diagramState.cache.set(key, entry);
+    }
+    const alt = locale === 'zh' ? `架构示意图 ${entry.index}` : `Architecture diagram ${entry.index}`;
+    return `<img class="diagram" src="${entry.path}" alt="${alt}" ${entry.dimensions} loading="lazy">`;
   };
   return marked.parse(source, { renderer });
 }
@@ -136,16 +170,14 @@ function textContent(node) {
   return (node.childNodes ?? []).map(textContent).join('');
 }
 
-// Both source formats share one title, outline and set of document-relative links.
-function renderPost(post, source, files) {
-  post.path = '/writing/' + post.slug + '/';
-  const doc = parse(/\.md$/i.test(post.file) ? markdown(post, source, files) : source);
+function parseVariant({ file, summary }, postPath, source, files, diagramState, locale) {
+  const doc = parse(/\.md$/i.test(file) ? markdown(postPath, source, files, diagramState, locale) : source);
   const nodes = [...elements(doc)];
   const body = nodes.find(node => node.tagName === 'article') ?? nodes.find(node => node.tagName === 'body');
   const heading = [...elements(body)].find(node => node.tagName === 'h1');
-  const title = heading ?? nodes.find(node => node.tagName === 'title');
-  post.title = title && textContent(title).trim();
-  if (!post.title) throw new Error('Missing article title in ' + post.file);
+  const titleNode = heading ?? nodes.find(node => node.tagName === 'title');
+  const title = titleNode && textContent(titleNode).trim();
+  if (!title) throw new Error('Missing article title in ' + file);
   if (heading) tree.detachNode(heading);
 
   const sections = [];
@@ -158,28 +190,57 @@ function renderPost(post, source, files) {
     if (node.tagName !== 'h2') continue;
     const id = node.attrs.find(attr => attr.name === 'id')?.value || 'section-' + (sections.length + 1);
     tree.adoptAttributes(node, [{ name: 'id', value: id }]);
-    sections.push({ id, title: textContent(node).trim().split(' —— ')[0] });
+    sections.push({ id, title: textContent(node).trim().split(/ (?:——|—) /)[0] });
   }
-  const words = textContent(body).match(/\p{Script=Han}|[a-zA-Z0-9]+/gu);
-  post.minutes = Math.max(1, Math.ceil((words?.length ?? 0) / 350));
-  const html = readingPage(post, sections, serialize(body));
-  files.set(post.path.slice(1) + 'index.html', () => Buffer.from(html));
+  const text = textContent(body);
+  const han = (text.match(/\p{Script=Han}/gu) ?? []).length;
+  const latin = (text.match(/[a-zA-Z0-9]+/gu) ?? []).length;
+  const minutes = Math.max(1, Math.ceil(han / 350 + latin / 220));
+  return { title, summary, minutes, sections, body: serialize(body) };
+}
+
+function validateArticleEntry(entry, label) {
+  if (!/^[^./\\][^/\\]*\.(md|html)$/i.test(entry?.file ?? '')) {
+    throw new Error('Invalid article file: ' + (entry?.file ?? label));
+  }
+  if (typeof entry?.summary !== 'string') {
+    throw new Error('Missing summary for ' + entry.file);
+  }
 }
 
 export async function writingFiles(directory = docs) {
-  const posts = JSON.parse(await readFile(new URL('writing.json', directory), 'utf8'));
+  const rawPosts = JSON.parse(await readFile(new URL('writing.json', directory), 'utf8'));
   const files = new Map();
-  posts.sort((a, b) => b.date.localeCompare(a.date));
-  for (const post of posts) {
-    if (!/^[a-z0-9-]+$/.test(post.slug ?? '') || files.has(`writing/${post.slug}/index.html`)) {
-      throw new Error('Invalid or duplicate writing slug: ' + post.slug);
+  rawPosts.sort((a, b) => b.date.localeCompare(a.date));
+  const posts = [];
+  for (const entry of rawPosts) {
+    if (!/^[a-z0-9-]+$/.test(entry.slug ?? '') || files.has(`writing/${entry.slug}/index.html`)) {
+      throw new Error('Invalid or duplicate writing slug: ' + entry.slug);
     }
-    if (!/^[^./\\][^/\\]*\.(md|html)$/i.test(post.file)) throw new Error('Invalid article file: ' + post.file);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(post.date) || typeof post.summary !== 'string') {
-      throw new Error('Missing date or summary for ' + post.file);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date ?? '')) {
+      throw new Error('Missing date for ' + entry.file);
     }
-    const source = await readFile(new URL(encodeURIComponent(post.file), directory), 'utf8');
-    renderPost(post, source, files);
+    validateArticleEntry(entry, entry.slug);
+    const postPath = '/writing/' + entry.slug + '/';
+    const diagramState = { count: 0, cache: new Map() };
+    const source = await readFile(new URL(encodeURIComponent(entry.file), directory), 'utf8');
+    const enVariant = parseVariant(entry, postPath, source, files, diagramState, 'en');
+    let zhVariant = null;
+    if (entry.zh) {
+      validateArticleEntry(entry.zh, entry.slug + '.zh');
+      const zhSource = await readFile(new URL(encodeURIComponent(entry.zh.file), directory), 'utf8');
+      zhVariant = parseVariant(entry.zh, postPath, zhSource, files, diagramState, 'zh');
+    }
+    const post = {
+      slug: entry.slug,
+      date: entry.date,
+      path: postPath,
+      en: enVariant,
+      zh: zhVariant,
+    };
+    const html = readingPage(post);
+    files.set(post.path.slice(1) + 'index.html', () => Buffer.from(html));
+    posts.push(post);
   }
   const index = room(posts);
   files.set('writing/index.html', () => Buffer.from(index));

@@ -1,36 +1,38 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080e0b">
-  <meta name="description" content="走进 Parsifal 的数字构造空间。探索 AI 产品、Agent 协作、自动化基础设施与 iOS 交互作品。">
+  <meta name="description" content="Step inside Parsifal's digital construct. Explore AI products, agent collaboration, automation infrastructure, and iOS interaction craft.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Parsifal — The Construct">
-  <meta property="og:description" content="在代码之外，走进我的世界。一个可以自由探索的数字展馆。">
+  <meta property="og:description" content="Beyond the code, step into my world. An explorable digital gallery.">
   <meta property="og:url" content="https://izmw.me/">
   <meta property="og:image" content="https://izmw.me/assets/construct-preview.png">
   <link rel="canonical" href="https://izmw.me/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="site.webmanifest">
+  <script>(function(){try{var d=document.documentElement,q=new URLSearchParams(location.search).get('lang'),s=null,l=null,n=function(v){v=String(v||'').trim().toLowerCase();return/^(?:zh|cn)(?:[-_]|$)/.test(v)?'zh':/^en(?:[-_]|$)/.test(v)?'en':null;};try{s=localStorage.getItem('construct-lang');}catch(e){}l=n(q)||n(s);if(!l){var r=document.referrer,h='';try{if(r){var u=new URL(r);if(u.protocol==='http:'||u.protocol==='https:')h=u.hostname.toLowerCase().replace(/\.$/,'');}}catch(e){}var rd=['baidu.com','sogou.com','so.com','cn.bing.com','zhihu.com','weibo.com','v2ex.com','xiaohongshu.com','xhslink.com','bilibili.com','b23.tv','douban.com','csdn.net','cnblogs.com','segmentfault.com','oschina.net','gitee.com','jianshu.com','sspai.com','ruanyifeng.com','qq.com','163.com','toutiao.com','douyin.com','nowcoder.com','yuque.com','linux.do','nodeseek.com'];var ref=!!h&&(h.slice(-3)==='.cn'||rd.some(function(x){return h===x||h.slice(-x.length-1)==='.'+x;}));var ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];var lg=Array.prototype.some.call(ls,function(x){return/^zh(?:[-_]|$)/i.test(x)||/^[a-z]{2,3}(?:[-_][a-z]{4})?[-_](?:CN|HK|MO|TW)(?:[-_]|$)/i.test(x);});var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}var tzs={'Asia/Shanghai':1,'Asia/Chongqing':1,'Asia/Chungking':1,'Asia/Harbin':1,'Asia/Urumqi':1,'Asia/Kashgar':1,'Asia/Hong_Kong':1,'Asia/Macau':1,'Asia/Macao':1,'Asia/Taipei':1,'PRC':1,'ROC':1,'Hongkong':1};l=(ref||lg||tzs[tz])?'zh':'en';}d.lang=l==='zh'?'zh-CN':'en';d.dataset.locale=l;if(l==='zh')setTimeout(function(){d.dataset.i18nReady='1';},600);}catch(e){}})();</script>
   <link rel="stylesheet" href="src/styles.css">
-  <title>Parsifal — The Construct · 数字构造空间</title>
+  <title>Parsifal — The Construct · Digital Gallery</title>
   <script async src="https://stats.moyuday.com/script.js" data-website-id="afc3c7d8-b751-4482-8682-1ab97b26685f" data-domains="izmw.me" data-exclude-search="true" data-exclude-hash="true"></script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Parsifal","url":"https://izmw.me","jobTitle":"Full-Stack + AI Engineer","sameAs":["https://github.com/ParsifalC"],"knowsAbout":["AI Agents","Full-Stack Development","Python","TypeScript","Swift","Automation"]}</script>
 </head>
 <body>
-  <a class="skip-link" href="#index">直接浏览作品</a>
-  <div id="world-container" class="world-container" aria-label="可探索的三维数字展馆"><canvas id="world" tabindex="0" aria-label="展馆。拖动观察，方向键或 WASD 移动；也可使用展区地图或作品索引。"></canvas></div>
+  <a class="skip-link" href="#index">Browse works directly</a>
+  <div id="world-container" class="world-container" aria-label="Explorable 3D digital gallery"><canvas id="world" tabindex="0" aria-label="Gallery. Drag to look around, use arrow keys or WASD to move, or open the floor map or works index."></canvas></div>
   <div class="scene-shade" aria-hidden="true"></div><div class="film-grain" aria-hidden="true"></div><div class="scanlines" aria-hidden="true"></div>
-  <div id="hotspots" class="hotspots" aria-label="展台入口"></div>
+  <div id="hotspots" class="hotspots" aria-label="Exhibit entrances"></div>
   <header class="site-header">
-    <a class="brand" href="#" aria-label="Parsifal，返回入口" data-action="home"><img class="brand-symbol" src="favicon.svg#mark" width="38" height="38" alt=""><span>PARSIFAL<span class="brand-divider"> / </span><span class="brand-space">CONSTRUCT</span></span></a>
-    <nav class="header-nav" aria-label="主导航">
-      <button class="nav-button" data-action="map" aria-label="展区地图"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 4 5-2 6 2 5-2v14l-5 2-6-2-5 2V4Zm5-2v14m6-12v14"/></svg><span><span class="nav-detail">展区</span>地图</span><kbd>M</kbd></button>
-      <button class="nav-button" data-action="index" aria-label="作品索引"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h1M2 10h1M2 16h1"/></svg><span>作品<span class="nav-detail">索引</span></span><kbd>I</kbd></button>
-      <a class="nav-button" href="/writing/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5Q6 2 1.5 3.5v12Q6 14 10 17q4-3 8.5-1.5v-12Q14 2 10 5v12"/></svg>阅览室</a>
-      <a class="nav-button nav-archive" href="/archive/" aria-label="时间档案"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8a8 8 0 1 1 1 6M2 3v5h5M10 5v5l3 2"/></svg><span><span class="nav-detail">时间</span>档案</span></a>
-      <button class="nav-button nav-about" data-action="about">关于我<span class="nav-arrow">↗</span></button>
+    <a class="brand" href="#" aria-label="Parsifal, return to entrance" data-action="home"><img class="brand-symbol" src="favicon.svg#mark" width="38" height="38" alt=""><span>PARSIFAL<span class="brand-divider"> / </span><span class="brand-space">CONSTRUCT</span></span></a>
+    <nav class="header-nav" aria-label="Main navigation">
+      <button class="nav-button" data-action="map" aria-label="Floor map"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m2 4 5-2 6 2 5-2v14l-5 2-6-2-5 2V4Zm5-2v14m6-12v14"/></svg><span data-nav="map"><span class="nav-detail">Floor </span>Map</span><kbd>M</kbd></button>
+      <button class="nav-button" data-action="index" aria-label="Works index"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4h11M7 10h11M7 16h11M2 4h1M2 10h1M2 16h1"/></svg><span data-nav="index">Works<span class="nav-detail"> Index</span></span><kbd>I</kbd></button>
+      <a class="nav-button" href="/writing/" data-nav="writing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5Q6 2 1.5 3.5v12Q6 14 10 17q4-3 8.5-1.5v-12Q14 2 10 5v12"/></svg><span data-nav-label="writing">Writing</span></a>
+      <a class="nav-button nav-archive" href="/archive/" aria-label="Time archive"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 8a8 8 0 1 1 1 6M2 3v5h5M10 5v5l3 2"/></svg><span data-nav="archive"><span class="nav-detail">Time </span>Archive</span></a>
+      <button class="nav-button nav-about" data-action="about"><span data-nav-label="about">About</span><span class="nav-arrow">↗</span></button>
+      <button class="nav-button nav-lang" type="button" data-action="toggle-lang" aria-label="Switch to Chinese"><span class="lang-pill">中文</span></button>
     </nav>
   </header>
   <main id="experience">
@@ -38,31 +40,31 @@
     <section id="intro" class="intro" aria-labelledby="intro-title">
       <div class="eyebrow">FULL-STACK + AI ENGINEER</div>
       <h1 id="intro-title">ENTER THE<br><em>CONSTRUCT.</em></h1>
-      <p class="intro-caption">在代码之外，走进我的世界。</p>
-      <p class="intro-description">AI 产品、Agent 与自动化系统。<br>一些想法，一些作品，一直在继续的探索。</p>
+      <p class="intro-caption">Beyond the code, step into my world.</p>
+      <p class="intro-description">AI products, agents, and automation systems.<br>Ideas built into real tools, in an ongoing exploration.</p>
       <div class="intro-actions">
-        <button id="enter-button" class="primary-button" data-action="enter"><span>开始探索</span><span class="button-arrow" aria-hidden="true">↗</span></button>
-        <button class="text-button" data-action="index">直接浏览作品 <span aria-hidden="true">→</span></button>
+        <button id="enter-button" class="primary-button" data-action="enter"><span>Enter Gallery</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+        <button class="text-button" data-action="index"><span class="text-button-label">Browse works</span> <span aria-hidden="true">→</span></button>
       </div>
     </section>
-    <div id="explore-hint" class="explore-hint" hidden><span class="hint-bracket">[</span><span id="explore-hint-text">拖动观察 · 点击展台查看作品</span><span class="hint-bracket">]</span></div>
-    <button id="focus-exhibit" class="focus-exhibit" hidden><span class="focus-icon">+</span><span><small id="focus-category"></small><strong id="focus-title"></strong></span><span class="focus-enter">查看 <kbd>E</kbd></span></button>
+    <div id="explore-hint" class="explore-hint" hidden><span class="hint-bracket">[</span><span id="explore-hint-text">Drag to look · Click an exhibit to inspect</span><span class="hint-bracket">]</span></div>
+    <button id="focus-exhibit" class="focus-exhibit" hidden><span class="focus-icon">+</span><span><small id="focus-category"></small><strong id="focus-title"></strong></span><span class="focus-enter"><span id="focus-enter-label">Inspect</span> <kbd>E</kbd></span></button>
     <div class="crosshair" id="crosshair" aria-hidden="true" hidden></div>
-    <aside class="mini-map" aria-label="当前展馆位置"><button class="mini-map-open" data-action="map" aria-label="打开完整展区地图"><span class="mini-map-heading"><span>FLOOR 01</span><span>↗</span></span><svg id="mini-map-svg" viewBox="0 0 140 175" role="img" aria-label="展台分布与当前位置"><path class="map-wall" d="M19 162V12h102v150M19 33h102M19 53h102M19 73h102M19 93h102M19 113h102M19 133h102M56 12V3h28v9"/><path class="map-aisle" d="M70 155V15"/><g class="map-nodes"><rect x="30" y="119" width="11" height="9"/><rect x="99" y="119" width="11" height="9"/><rect x="30" y="99" width="11" height="9"/><rect x="99" y="99" width="11" height="9"/><rect x="30" y="79" width="11" height="9"/><rect x="99" y="79" width="11" height="9"/><rect x="30" y="59" width="11" height="9"/><rect x="99" y="59" width="11" height="9"/><rect x="30" y="39" width="11" height="9"/><rect x="99" y="39" width="11" height="9"/></g><g id="mini-player" transform="translate(70 155)"><circle r="8" class="player-glow"/><path d="m0-5 4 9-4-2-4 2Z" class="player-icon"/></g></svg><span id="mini-map-label" class="mini-map-label"><span class="status-light"></span> YOU ARE HERE</span></button></aside>
-    <div id="touch-controls" class="touch-controls" role="group" aria-label="移动控制" hidden><button type="button" data-move="forward" aria-label="向前移动"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l7-7 7 7M12 19V5"/></svg></button><div><button type="button" data-move="left" aria-label="向左移动"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19l-7-7 7-7M19 12H5"/></svg></button><button type="button" data-move="backward" aria-label="向后移动"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button><button type="button" data-move="right" aria-label="向右移动"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div></div>
+    <aside class="mini-map" aria-label="Current gallery location"><button class="mini-map-open" data-action="map" aria-label="Open full floor map"><span class="mini-map-heading"><span>FLOOR 01</span><span>↗</span></span><svg id="mini-map-svg" viewBox="0 0 140 175" role="img" aria-label="Exhibit layout and current position"><path class="map-wall" d="M19 162V12h102v150M19 33h102M19 53h102M19 73h102M19 93h102M19 113h102M19 133h102M56 12V3h28v9"/><path class="map-aisle" d="M70 155V15"/><g class="map-nodes"><rect x="30" y="119" width="11" height="9"/><rect x="99" y="119" width="11" height="9"/><rect x="30" y="99" width="11" height="9"/><rect x="99" y="99" width="11" height="9"/><rect x="30" y="79" width="11" height="9"/><rect x="99" y="79" width="11" height="9"/><rect x="30" y="59" width="11" height="9"/><rect x="99" y="59" width="11" height="9"/><rect x="30" y="39" width="11" height="9"/><rect x="99" y="39" width="11" height="9"/></g><g id="mini-player" transform="translate(70 155)"><circle r="8" class="player-glow"/><path d="m0-5 4 9-4-2-4 2Z" class="player-icon"/></g></svg><span id="mini-map-label" class="mini-map-label"><span class="status-light"></span> YOU ARE HERE</span></button></aside>
+    <div id="touch-controls" class="touch-controls" role="group" aria-label="Movement controls" hidden><button type="button" data-move="forward" aria-label="Move forward"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l7-7 7 7M12 19V5"/></svg></button><div><button type="button" data-move="left" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19l-7-7 7-7M19 12H5"/></svg></button><button type="button" data-move="backward" aria-label="Move backward"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></button><button type="button" data-move="right" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button></div></div>
   </main>
   <footer class="experience-footer">
     <div class="arrival-status" role="status">
-      <span class="status-light"></span><span id="load-status">正在构建空间</span>
+      <span class="status-light"></span><span id="load-status">Building space</span>
       <span id="exhibit-count"></span>
     </div>
     <div class="location-caption"><span class="location-marker"></span><span id="location-label">00 / ARRIVAL</span></div>
-    <div class="keyboard-hints" id="keyboard-hints"><span><kbd>W A S D</kbd> 移动</span><span><span class="drag-icon">↔</span> 拖动观察</span><span><kbd>E</kbd> 查看</span></div>
-    <div class="footer-controls"><button id="sound-button" data-action="sound" aria-label="开启环境声音" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8H1v4h3l5 4V4L4 8Zm9-1 5 6m0-6-5 6"/></svg><span>SOUND OFF</span></button><button data-action="settings" aria-label="显示与操作设置"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16M6 2v6m8-1v6m-8-1v6"/></svg></button></div>
+    <div class="keyboard-hints" id="keyboard-hints"><span><kbd>W A S D</kbd> Move</span><span><span class="drag-icon">↔</span> Drag to look</span><span><kbd>E</kbd> Inspect</span></div>
+    <div class="footer-controls"><button id="sound-button" data-action="sound" aria-label="Enable ambient sound" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8H1v4h3l5 4V4L4 8Zm9-1 5 6m0-6-5 6"/></svg><span>SOUND OFF</span></button><button id="settings-button" data-action="settings" aria-label="Display and control settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16M6 2v6m8-1v6m-8-1v6"/></svg></button></div>
   </footer>
-  <dialog id="panel" aria-labelledby="panel-title"><div class="panel-header"><a class="panel-brand" href="#" data-action="home" aria-label="Parsifal，返回入口"><img src="favicon.svg#mark" width="26" height="26" alt=""> / CONSTRUCT</a><span id="panel-path"></span><button class="icon-button" data-action="close" aria-label="关闭面板"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div><div id="panel-content" class="panel-content"></div></dialog>
+  <dialog id="panel" aria-labelledby="panel-title"><div class="panel-header"><a class="panel-brand" href="#" data-action="home" aria-label="Parsifal, return to entrance"><img src="favicon.svg#mark" width="26" height="26" alt=""> / CONSTRUCT</a><span id="panel-path"></span><button class="icon-button" data-action="close" aria-label="Close panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button></div><div id="panel-content" class="panel-content"></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div><div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
-  <noscript><div class="noscript-content"><h1>Parsifal · Full-Stack + AI Engineer</h1><p>我从 iOS 交互开发走向 AI 产品、Agent 协作与自动化基础设施。这个数字展馆需要 JavaScript；你也可以直接在 GitHub 查看我的公开作品。</p><p><a href="https://github.com/ParsifalC">GitHub · @ParsifalC</a> · <a href="mailto:zmw@izmw.me">联系我</a></p></div></noscript>
+  <noscript><div class="noscript-content"><h1>Parsifal · Full-Stack + AI Engineer</h1><p>Starting from iOS interaction engineering, I build AI products, agent workflows, and automation infrastructure. This interactive digital gallery requires JavaScript; you can also browse my public repositories directly on GitHub.</p><p><a href="https://github.com/ParsifalC">GitHub · @ParsifalC</a> · <a href="mailto:zmw@izmw.me">Contact</a></p></div></noscript>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

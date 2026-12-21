@@ -535,27 +535,142 @@ function fallback() {
 const FALLBACK = {
   key: 'concept',
   label: 'PROJECT CONCEPT',
-  description: '项目概念示意：输入经过处理后形成输出，连线表示处理顺序。',
+  description: {
+    en: 'Conceptual diagram: an input moves through a process to produce an output, with connecting lines indicating flow.',
+    zh: '项目概念示意：输入经过处理后形成输出，连线表示处理顺序。',
+  },
   draw: fallback,
 };
 
 const DIAGRAMS = new Map([
-  ['orchestration', { label: 'TASK ORCHESTRATION', description: '任务编排概念示意：规划节点将任务分配给探索、实现与复核节点，再汇聚执行结果。', draw: orchestration }],
-  ['routing', { label: 'MODEL ROUTING', description: '模型路由概念示意：应用请求进入路由中心，按策略选择模型服务，并保留备用路径。', draw: routing }],
-  ['companion', { label: 'DESK COMPANION', description: '桌边助理概念示意：本地任务服务将状态传入桌边屏幕舞台，并联动底座以低打扰方式呈现进度。', draw: companion }],
-  ['switcher', { label: 'LOCAL VAULT SWITCH', description: '本地账号切换概念示意：多个本地凭据槽位经由恢复日志事务切换为当前激活会话，并保留回滚路径。', draw: switcher }],
-  ['harmony', { label: 'DEVICE BRIDGE', description: '鸿蒙设备桥接概念示意：Agent 指令经由官方调试链路解析界面树，默认只读观测，敏感步骤交还人工接管。', draw: harmony }],
-  ['voice', { label: 'VOICE / COACH', description: '口语练习概念示意：用户与语音伙伴双向交流，独立辅导通道在一旁整理反馈。', draw: voice }],
-  ['learning', { label: 'LEARNING / REVIEW', description: '学习反馈概念示意：作业图片经过扫描和逐题核对，再连接到后续学习回顾。', draw: learning }],
-  ['fleet', { label: 'FLEET CONTROL', description: '多节点管理概念示意：一个控制节点连接三个抽象工作负载，统一组织部署与检查。', draw: fleet }],
-  ['discussion', { label: 'SHARED REASONING', description: '圆桌讨论概念示意：不同参与者围绕共同议题提出观点、复核和修订，逐步整理共识。', draw: discussion }],
-  ['flow', { label: 'WORKFLOW / APPROVAL', description: '工作流概念示意：输入拆分为并行任务，汇入人工审批，获准后输出，也可返回修订。', draw: flow }],
-  ['renew', { label: 'TASK LIFECYCLE', description: '资源任务概念示意：计划任务进入续期与重试循环，异常分支保留人工处理入口。', draw: renew }],
-  ['message', { label: 'MESSAGE HANDOFF', description: '消息交互概念示意：消息经过一次性消费环节交给任务，并保留人工确认路径。', draw: message }],
-  ['layout', { label: 'LAYOUT TRANSITION', description: '集合视图概念示意：相同内容在网格、叠放与环形排列之间切换，强调布局关系的连续性。', draw: layout }],
-  ['community', { label: 'COLLECTIVE EDITING', description: '社区编辑概念示意：候选内容经过共同编辑整理成周报，再分享给不同读者。', draw: community }],
-  ['monitor', { label: 'EVENT MONITOR', description: '事件提醒概念示意：抽象事件序列经过筛选与去重后触发提醒，曲线不代表真实价格或收益。', draw: monitor }],
-  ['humor', { label: 'CREATIVE EXPRESSION', description: '创意内容概念示意：一个描述经过生成过程，形成文字、语音与分享卡片三种表达。', draw: humor }],
+  ['orchestration', {
+    label: 'TASK ORCHESTRATION',
+    description: {
+      en: 'Task orchestration diagram: a planning node dispatches work to explore, build, and review nodes before converging into a result.',
+      zh: '任务编排概念示意：规划节点将任务分配给探索、实现与复核节点，再汇聚执行结果。',
+    },
+    draw: orchestration,
+  }],
+  ['routing', {
+    label: 'MODEL ROUTING',
+    description: {
+      en: 'Model routing diagram: application requests enter a routing policy center that selects model providers while retaining a fallback path.',
+      zh: '模型路由概念示意：应用请求进入路由中心，按策略选择模型服务，并保留备用路径。',
+    },
+    draw: routing,
+  }],
+  ['companion', {
+    label: 'DESK COMPANION',
+    description: {
+      en: 'Desk companion diagram: a local task hub streams state to a deskside display stage and coordinates a dock for quiet status cues.',
+      zh: '桌边助理概念示意：本地任务服务将状态传入桌边屏幕舞台，并联动底座以低打扰方式呈现进度。',
+    },
+    draw: companion,
+  }],
+  ['switcher', {
+    label: 'LOCAL VAULT SWITCH',
+    description: {
+      en: 'Local account switch diagram: local credential vaults switch transactionally through a recovery journal into the active session with a rollback path.',
+      zh: '本地账号切换概念示意：多个本地凭据槽位经由恢复日志事务切换为当前激活会话，并保留回滚路径。',
+    },
+    draw: switcher,
+  }],
+  ['harmony', {
+    label: 'DEVICE BRIDGE',
+    description: {
+      en: 'HarmonyOS device bridge diagram: agent commands inspect the UI tree over the official debug link, defaulting to read-only observation with human handoff for sensitive steps.',
+      zh: '鸿蒙设备桥接概念示意：Agent 指令经由官方调试链路解析界面树，默认只读观测，敏感步骤交还人工接管。',
+    },
+    draw: harmony,
+  }],
+  ['voice', {
+    label: 'VOICE / COACH',
+    description: {
+      en: 'Voice practice diagram: live dialogue flows between the user and voice partner while a separate coaching channel organizes feedback on the side.',
+      zh: '口语练习概念示意：用户与语音伙伴双向交流，独立辅导通道在一旁整理反馈。',
+    },
+    draw: voice,
+  }],
+  ['learning', {
+    label: 'LEARNING / REVIEW',
+    description: {
+      en: 'Learning feedback diagram: captured worksheets pass through scanning and item-by-item review before feeding into ongoing recall.',
+      zh: '学习反馈概念示意：作业图片经过扫描和逐题核对，再连接到后续学习回顾。',
+    },
+    draw: learning,
+  }],
+  ['fleet', {
+    label: 'FLEET CONTROL',
+    description: {
+      en: 'Multi-node control diagram: a central controller coordinates deployment and checks across three workload nodes.',
+      zh: '多节点管理概念示意：一个控制节点连接三个抽象工作负载，统一组织部署与检查。',
+    },
+    draw: fleet,
+  }],
+  ['discussion', {
+    label: 'SHARED REASONING',
+    description: {
+      en: 'Roundtable discussion diagram: participants propose, review, question, and refine positions around shared ground.',
+      zh: '圆桌讨论概念示意：不同参与者围绕共同议题提出观点、复核和修订，逐步整理共识。',
+    },
+    draw: discussion,
+  }],
+  ['flow', {
+    label: 'WORKFLOW / APPROVAL',
+    description: {
+      en: 'Workflow diagram: input splits into parallel tasks, merges at a human approval gate, and proceeds to output or cycles back for revision.',
+      zh: '工作流概念示意：输入拆分为并行任务，汇入人工审批，获准后输出，也可返回修订。',
+    },
+    draw: flow,
+  }],
+  ['renew', {
+    label: 'TASK LIFECYCLE',
+    description: {
+      en: 'Resource lifecycle diagram: scheduled tasks run through renewal and retry loops while routing exceptions to manual handoff.',
+      zh: '资源任务概念示意：计划任务进入续期与重试循环，异常分支保留人工处理入口。',
+    },
+    draw: renew,
+  }],
+  ['message', {
+    label: 'MESSAGE HANDOFF',
+    description: {
+      en: 'Message relay diagram: incoming messages pass through a consume-once gate into tasks while keeping a human confirmation branch.',
+      zh: '消息交互概念示意：消息经过一次性消费环节交给任务，并保留人工确认路径。',
+    },
+    draw: message,
+  }],
+  ['layout', {
+    label: 'LAYOUT TRANSITION',
+    description: {
+      en: 'Collection layout diagram: the same items transition smoothly between grid, stack, and orbit arrangements.',
+      zh: '集合视图概念示意：相同内容在网格、叠放与环形排列之间切换，强调布局关系的连续性。',
+    },
+    draw: layout,
+  }],
+  ['community', {
+    label: 'COLLECTIVE EDITING',
+    description: {
+      en: 'Community editing diagram: selected articles are curated and edited together into a digest shared with readers.',
+      zh: '社区编辑概念示意：候选内容经过共同编辑整理成周报，再分享给不同读者。',
+    },
+    draw: community,
+  }],
+  ['monitor', {
+    label: 'EVENT MONITOR',
+    description: {
+      en: 'Event monitor diagram: abstract event sequences are filtered and deduplicated to trigger alerts; the curve does not represent real prices or returns.',
+      zh: '事件提醒概念示意：抽象事件序列经过筛选与去重后触发提醒，曲线不代表真实价格或收益。',
+    },
+    draw: monitor,
+  }],
+  ['humor', {
+    label: 'CREATIVE EXPRESSION',
+    description: {
+      en: 'Creative content diagram: a prompt is remixed into three formats—text, voice, and shareable cards.',
+      zh: '创意内容概念示意：一个描述经过生成过程，形成文字、语音与分享卡片三种表达。',
+    },
+    draw: humor,
+  }],
 ]);
 
 export function projectThumbnail(project) {
@@ -569,15 +684,17 @@ export function projectThumbnail(project) {
 }
 
 /** Render a self-contained, inert diagram selected only by an allowlisted visual key. */
-export function projectArt(project) {
+export function projectArt(project, locale = 'en') {
+  const lang = locale === 'zh' ? 'zh' : 'en';
   const visual = typeof project?.visual === 'string' ? project.visual : '';
   const diagram = DIAGRAMS.get(visual) ?? FALLBACK;
   const key = diagram === FALLBACK ? FALLBACK.key : visual;
+  const description = diagram.description[lang] ?? diagram.description.en;
   const graphic = element('svg', {
     viewBox: '0 0 500 270',
     preserveAspectRatio: 'xMidYMid meet',
     role: 'img',
-    'aria-label': diagram.description,
+    'aria-label': description,
     focusable: 'false',
   }, group([
     registerMarks(),
@@ -591,10 +708,10 @@ export function projectArt(project) {
   return element('div', { class: 'project-art', 'data-visual': key }, [
     element('span', { class: 'art-label', 'aria-hidden': 'true' }, escapeHTML(diagram.label)),
     graphic,
-    element('button', { class: 'demo-button', type: 'button', 'data-action': 'demo', 'aria-pressed': 'false' }, escapeHTML('播放示意')),
+    element('button', { class: 'demo-button', type: 'button', 'data-action': 'demo', 'aria-pressed': 'false' }, escapeHTML(lang === 'zh' ? '播放示意' : 'Play Demo')),
     element('div', { class: 'art-foot' }, [
       element('span', {}, escapeHTML('CONCEPT DIAGRAM')),
-      element('span', {}, escapeHTML('示意 · 非实时数据')),
+      element('span', {}, escapeHTML(lang === 'zh' ? '示意 · 非实时数据' : 'Conceptual · Not live data')),
     ].join('')),
   ].join(''));
 }

@@ -1,37 +1,42 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#060e0e">
-  <meta name="description" content="沿着时间线回到 Parsifal 的历代数字展馆，重访当时的作品、空间和音乐。">
+  <meta name="description" content="Walk back along the timeline to Parsifal's past digital galleries—revisiting earlier works, spaces, and soundtracks.">
   <link rel="canonical" href="https://izmw.me/archive/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script>(function(){try{var d=document.documentElement,q=new URLSearchParams(location.search).get('lang'),s=null,l=null,n=function(v){v=String(v||'').trim().toLowerCase();return/^(?:zh|cn)(?:[-_]|$)/.test(v)?'zh':/^en(?:[-_]|$)/.test(v)?'en':null;};try{s=localStorage.getItem('construct-lang');}catch(e){}l=n(q)||n(s);if(!l){var r=document.referrer,h='';try{if(r){var u=new URL(r);if(u.protocol==='http:'||u.protocol==='https:')h=u.hostname.toLowerCase().replace(/\.$/,'');}}catch(e){}var rd=['baidu.com','sogou.com','so.com','cn.bing.com','zhihu.com','weibo.com','v2ex.com','xiaohongshu.com','xhslink.com','bilibili.com','b23.tv','douban.com','csdn.net','cnblogs.com','segmentfault.com','oschina.net','gitee.com','jianshu.com','sspai.com','ruanyifeng.com','qq.com','163.com','toutiao.com','douyin.com','nowcoder.com','yuque.com','linux.do','nodeseek.com'];var ref=!!h&&(h.slice(-3)==='.cn'||rd.some(function(x){return h===x||h.slice(-x.length-1)==='.'+x;}));var ls=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];var lg=Array.prototype.some.call(ls,function(x){return/^zh(?:[-_]|$)/i.test(x)||/^[a-z]{2,3}(?:[-_][a-z]{4})?[-_](?:CN|HK|MO|TW)(?:[-_]|$)/i.test(x);});var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}var tzs={'Asia/Shanghai':1,'Asia/Chongqing':1,'Asia/Chungking':1,'Asia/Harbin':1,'Asia/Urumqi':1,'Asia/Kashgar':1,'Asia/Hong_Kong':1,'Asia/Macau':1,'Asia/Macao':1,'Asia/Taipei':1,'PRC':1,'ROC':1,'Hongkong':1};l=(ref||lg||tzs[tz])?'zh':'en';}d.lang=l==='zh'?'zh-CN':'en';d.dataset.locale=l;if(l==='zh')setTimeout(function(){d.dataset.i18nReady='1';},600);}catch(e){}})();</script>
   <link rel="stylesheet" href="archive.css">
-  <title>时间档案馆 — Parsifal</title>
+  <title>Time Archive — Parsifal</title>
   <script async src="https://stats.moyuday.com/script.js" data-website-id="afc3c7d8-b751-4482-8682-1ab97b26685f" data-domains="izmw.me" data-exclude-search="true" data-exclude-hash="true"></script>
 </head>
 <body>
   <header>
     <a class="brand" href="../"><img src="../favicon.svg#mark" width="36" height="36" alt="">PARSIFAL</a>
-    <a class="back" href="../"><span aria-hidden="true">←</span> 返回现在</a>
+    <div class="header-actions">
+      <button class="lang-toggle" type="button" data-action="toggle-lang" aria-label="Switch to Chinese">中文</button>
+      <a class="back" href="../"><span aria-hidden="true">←</span> <span class="back-label">Back to Present</span></a>
+    </div>
   </header>
   <main>
-    <h1><span>时间档案馆</span>TIME <em>ARCHIVE.</em></h1>
+    <h1><span id="archive-kicker">PAST EXHIBITIONS</span>TIME <em>ARCHIVE.</em></h1>
     <article>
       <a class="edition" href="v1/" aria-labelledby="v1-title v1-action" data-umami-event="archive_open" data-umami-event-version="v1">
         <span class="date">V1 <time datetime="2026-11-10">2026.11.10</time></span>
         <div class="portal">
-          <img src="matrix.webp" width="1600" height="1000" alt="初代展馆入口，绿色光轨通向玻璃展台与远处的光门">
+          <img id="v1-preview" src="matrix.webp" width="1600" height="1000" alt="First-generation gallery entrance, green light rails leading to glass exhibits and a distant gate of light">
         </div>
         <div class="story">
-          <h2 id="v1-title">初代矩阵展馆</h2>
-          <p>我第一次把个人主页做成了一个能走进去的空间。沿着绿色光轨，六座展台依次展开，音乐也随脚步切换。</p>
+          <h2 id="v1-title">First-Generation Matrix Gallery</h2>
+          <p id="v1-desc">The first time I turned a personal homepage into a space you could walk through. Along green light rails, six glass exhibits unfolded one by one as the soundtrack shifted with your footsteps.</p>
           <p class="tech">Three.js · WebGL 2 · Web Audio</p>
-          <span id="v1-action" class="enter">进入这一版 <span aria-hidden="true">↗</span></span>
+          <span id="v1-action" class="enter"><span class="enter-label">Enter this edition</span> <span aria-hidden="true">↗</span></span>
         </div>
       </a>
     </article>
   </main>
+  <script type="module" src="../src/archive.js"></script>
 </body>
 </html>

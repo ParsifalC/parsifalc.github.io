@@ -1,10 +1,16 @@
 export const SOUNDTRACKS = Object.freeze({
-  green: { file: '01-hidden-celesta-legato', title: '隐秘星图 · 连贯版' },
-  rain: { file: '02-rain-on-concrete', title: '混凝土上的雨' },
-  signal: { file: '03-signal-drift', title: '信号漂流' },
-  archive: { file: '04-archive-room', title: '档案室' },
-  human: { file: '05-human-node', title: '人类节点' },
+  green: { file: '01-hidden-celesta-legato', title: 'Hidden Celesta · Legato', titles: { en: 'Hidden Celesta · Legato', zh: '隐秘星图 · 连贯版' } },
+  rain: { file: '02-rain-on-concrete', title: 'Rain on Concrete', titles: { en: 'Rain on Concrete', zh: '混凝土上的雨' } },
+  signal: { file: '03-signal-drift', title: 'Signal Drift', titles: { en: 'Signal Drift', zh: '信号漂流' } },
+  archive: { file: '04-archive-room', title: 'Archive Room', titles: { en: 'Archive Room', zh: '档案室' } },
+  human: { file: '05-human-node', title: 'Human Node', titles: { en: 'Human Node', zh: '人类节点' } },
 });
+
+export function soundtrackTitle(track, locale = 'en') {
+  const entry = SOUNDTRACKS[track];
+  if (!entry) return '';
+  return entry.titles?.[locale === 'zh' ? 'zh' : 'en'] || entry.title;
+}
 
 const LEVEL = 0.55;
 const TRANSITION = 2;

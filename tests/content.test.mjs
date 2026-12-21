@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isIP } from 'node:net';
-import { categories, featuredProjects, getProject, profile, projects } from '../src/content.js';
+import { categories, contentByLocale, featuredProjects, getContent, getProject, profile, projects } from '../src/content.js';
 
 const SCENE_ORDER = [
   'ahda', 'flowpilot',
@@ -123,12 +123,16 @@ test('getProject resolves every canonical project and returns undefined for unkn
 });
 
 test('every project has three renderable highlights without locking editorial wording', () => {
-  for (const project of projects) {
-    assert.ok(Array.isArray(project.highlights), project.id + '.highlights must be an array');
-    assert.equal(project.highlights.length, 3, project.id + ' must have three highlights');
-    for (const [index, highlight] of project.highlights.entries()) {
-      nonEmptyString(highlight.title, project.id + '.highlights[' + index + '].title');
-      nonEmptyString(highlight.text, project.id + '.highlights[' + index + '].text');
+  for (const locale of ['en', 'zh']) {
+    const bundle = getContent(locale);
+    assert.equal(bundle.projects.length, projects.length, locale + ' project count must match default');
+    for (const project of bundle.projects) {
+      assert.ok(Array.isArray(project.highlights), locale + '.' + project.id + '.highlights must be an array');
+      assert.equal(project.highlights.length, 3, locale + '.' + project.id + ' must have three highlights');
+      for (const [index, highlight] of project.highlights.entries()) {
+        nonEmptyString(highlight.title, locale + '.' + project.id + '.highlights[' + index + '].title');
+        nonEmptyString(highlight.text, locale + '.' + project.id + '.highlights[' + index + '].text');
+      }
     }
   }
 });
@@ -173,14 +177,17 @@ test('private project summaries expose no repository links or internal addresses
 });
 
 test('iOS Weekly retains community attribution and the honorary editor role', () => {
-  const weekly = getProject('ios-weekly');
-  assert.ok(weekly, 'iOS Weekly must be present');
-  assert.equal(weekly.access, 'community');
-  assert.ok(/荣誉编辑/.test(weekly.role), 'iOS Weekly must identify the honorary editor role');
+  const weeklyEn = getProject('ios-weekly');
+  const weeklyZh = getContent('zh').getProject('ios-weekly');
+  assert.ok(weeklyEn && weeklyZh, 'iOS Weekly must be present in both locales');
+  assert.equal(weeklyEn.access, 'community');
+  assert.equal(weeklyZh.access, 'community');
+  assert.ok(/Honorary Editor/i.test(weeklyEn.role), 'English iOS Weekly must identify the honorary editor role');
+  assert.ok(/荣誉编辑/.test(weeklyZh.role), 'Chinese iOS Weekly must identify the honorary editor role');
 });
 
 test('published content contains no credential material, internal configuration or private GitHub URLs', () => {
-  for (const entry of strings({ profile, categories, projects })) {
+  for (const entry of strings({ profile, categories, projects, contentByLocale })) {
     assert.ok(!/^(?:api[_-]?key|access[_-]?token|token|password|passwd|secret|private[_-]?key|session)$/i.test(entry.key), entry.path + ' must not be a credential field');
     assert.ok(!INTERNAL_CONFIG.test(entry.value), entry.path + ' must not include internal configuration names');
     assert.ok(!SECRET_PATTERNS.some((pattern) => pattern.test(entry.value)), entry.path + ' contains a possible credential');
